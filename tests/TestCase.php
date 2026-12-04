@@ -108,6 +108,10 @@ abstract class TestCase extends PHPUnitTestCase {
 		};
 		Functions\when( 'wc_get_logger' )->justReturn( $logger );
 
+		// The export empties the in-memory object cache between batches; no cache here.
+		Functions\when( 'wp_cache_supports' )->justReturn( false );
+		Functions\when( 'wp_cache_flush_runtime' )->justReturn( true );
+
 		Support\FakeProduct::$writes = array();
 	}
 

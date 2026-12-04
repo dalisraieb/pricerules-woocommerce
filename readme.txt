@@ -58,6 +58,10 @@ Click "Test connection" under the API key on WooCommerce → Settings → PriceR
 
 When it detects B2BKing, Wholesale Suite, WooCommerce Dynamic Pricing, YITH Dynamic Pricing, Discount Rules for WooCommerce or similar plugins, it applies no prices unless you enable "PriceRules wins".
 
+= How do I get my products and customers into PriceRules? =
+
+On WooCommerce → Settings → PriceRules, under Export for PriceRules, click "Check what will be exported", then download products.csv and customers.csv. Upload them on the PriceRules Import page, products first, then customers, before any pricing rules. Rows that would make PriceRules reject a file are left out and listed in a skipped-rows report.
+
 == Changelog ==
 
 = 0.1.0 =

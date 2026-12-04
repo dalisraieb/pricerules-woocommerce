@@ -9,6 +9,7 @@ namespace PriceRules\WooCommerce;
 
 use PriceRules\WooCommerce\Admin\ConnectionTest;
 use PriceRules\WooCommerce\Admin\DiagnosticsPanel;
+use PriceRules\WooCommerce\Admin\ExportScreen;
 use PriceRules\WooCommerce\Admin\Menu;
 use PriceRules\WooCommerce\Admin\Notices;
 use PriceRules\WooCommerce\Api\ApiKey;
@@ -19,6 +20,9 @@ use PriceRules\WooCommerce\Customer\CustomerResolver;
 use PriceRules\WooCommerce\Diagnostics\ApiLog;
 use PriceRules\WooCommerce\Diagnostics\BasePriceMonitor;
 use PriceRules\WooCommerce\Diagnostics\CustomerStats;
+use PriceRules\WooCommerce\Export\CustomerExport;
+use PriceRules\WooCommerce\Export\Exporter;
+use PriceRules\WooCommerce\Export\ProductExport;
 use PriceRules\WooCommerce\Http\PageCache;
 use PriceRules\WooCommerce\Order\OrderLineMeta;
 use PriceRules\WooCommerce\Pricing\PriceCache;
@@ -76,7 +80,8 @@ final class Plugin {
 		$detector    = new ConflictDetector();
 		$currency    = new CurrencyGuard( $settings, $detector );
 		$stats       = new CustomerStats();
-		$gate        = new Gate( $settings, $detector, $currency, new CustomerResolver( $settings ), $stats );
+		$resolver    = new CustomerResolver( $settings );
+		$gate        = new Gate( $settings, $detector, $currency, $resolver, $stats );
 		$api_log     = new ApiLog();
 		$base_prices = new BasePriceMonitor();
 		$api_key     = $settings->api_key();
@@ -102,6 +107,11 @@ final class Plugin {
 				static fn( string $key ): Client => new Client( $key, $logger, $base_url, $api_log )
 			) )->register();
 			( new DiagnosticsPanel( $api_log, $stats ) )->register();
+			( new ExportScreen(
+				$settings,
+				new Exporter(),
+				array( new ProductExport(), new CustomerExport( $settings, $resolver ) )
+			) )->register();
 			return;
 		}
 

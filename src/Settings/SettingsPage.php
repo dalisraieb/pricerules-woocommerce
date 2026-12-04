@@ -47,6 +47,8 @@ class SettingsPage {
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::CACHE_TTL, array( Settings::class, 'clamp_ttl' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::WORKSPACE_CURRENCY, array( $this, 'sanitize_currency' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::CUSTOMER_META_KEY, array( $this, 'sanitize_meta_key' ) );
+		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::EXPORT_GROUP_META_KEY, array( $this, 'sanitize_export_meta_key' ) );
+		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::EXPORT_ROLES, array( $this, 'sanitize_roles' ) );
 	}
 
 	/**
@@ -199,7 +201,59 @@ class SettingsPage {
 				'id'   => Settings::PREFIX . 'section',
 				'type' => 'sectionend',
 			),
+			array(
+				'id'    => Settings::PREFIX . 'export_section',
+				'type'  => 'title',
+				'title' => __( 'Export for PriceRules', 'pricerules-woocommerce' ),
+				'desc'  => __( 'Which customers go into customers.csv, and what fills its "group" column. products.csv always leaves "group" blank, so PriceRules keeps each product\'s current group.', 'pricerules-woocommerce' ),
+			),
+			array(
+				'id'      => Settings::EXPORT_ROLES,
+				'type'    => 'multiselect',
+				'title'   => __( 'Also export these roles', 'pricerules-woocommerce' ),
+				'desc'    => __( 'Users with the Customer role are always exported. Add the other roles that buy from you.', 'pricerules-woocommerce' ),
+				'options' => self::role_options(),
+				'default' => array(),
+				'class'   => 'wc-enhanced-select',
+			),
+			array(
+				'id'      => Settings::EXPORT_GROUP_SOURCE,
+				'type'    => 'select',
+				'title'   => __( 'Customer group', 'pricerules-woocommerce' ),
+				'desc'    => __( 'Blank keeps each customer\'s current group in PriceRules. PriceRules creates any group it doesn\'t know, and the Free plan allows 5.', 'pricerules-woocommerce' ),
+				'options' => array(
+					Settings::EXPORT_GROUP_NONE => __( 'Leave blank (default)', 'pricerules-woocommerce' ),
+					Settings::EXPORT_GROUP_ROLE => __( 'The user\'s role', 'pricerules-woocommerce' ),
+					Settings::EXPORT_GROUP_META => __( 'A user meta field', 'pricerules-woocommerce' ),
+				),
+				'default' => Settings::EXPORT_GROUP_NONE,
+			),
+			array(
+				'id'    => Settings::EXPORT_GROUP_META_KEY,
+				'type'  => 'text',
+				'title' => __( 'Group meta key', 'pricerules-woocommerce' ),
+				'desc'  => __( 'Used with "A user meta field".', 'pricerules-woocommerce' ),
+			),
+			array(
+				'id'   => Settings::PREFIX . 'export_section',
+				'type' => 'sectionend',
+			),
 		);
+	}
+
+	/**
+	 * Roles that can be added to the export (all but Customer, which is always exported).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function role_options(): array {
+		$names = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : array();
+		unset( $names[ Settings::CUSTOMER_ROLE ] );
+		$options = array();
+		foreach ( $names as $role => $name ) {
+			$options[ (string) $role ] = function_exists( 'translate_user_role' ) ? translate_user_role( (string) $name ) : (string) $name;
+		}
+		return $options;
 	}
 
 	/**
@@ -352,6 +406,27 @@ class SettingsPage {
 	public function sanitize_meta_key( $value ): string {
 		$key = is_string( $value ) ? sanitize_key( $value ) : '';
 		return '' === $key ? Settings::DEFAULT_META_KEY : $key;
+	}
+
+	/**
+	 * A meta key, or '' (no group).
+	 *
+	 * @param mixed $value Submitted value.
+	 */
+	public function sanitize_export_meta_key( $value ): string {
+		return is_string( $value ) ? sanitize_key( $value ) : '';
+	}
+
+	/**
+	 * Only existing roles.
+	 *
+	 * @param mixed $value Submitted value.
+	 * @return string[]
+	 */
+	public function sanitize_roles( $value ): array {
+		$known = self::role_options();
+		$roles = is_array( $value ) ? $value : array();
+		return array_values( array_filter( $roles, static fn( $role ): bool => is_string( $role ) && isset( $known[ $role ] ) ) );
 	}
 
 	/**
