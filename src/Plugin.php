@@ -95,7 +95,12 @@ final class Plugin {
 			( new Notices( $settings, $gate, new PriceFormatCheck( $settings ), $base_prices ) )->register();
 			( new OrderLineMeta() )->register();
 			( new Menu( plugin_basename( PRICERULES_WC_FILE ) ) )->register();
-			( new ConnectionTest( $client, $currency ) )->register();
+			( new ConnectionTest(
+				$settings,
+				$currency,
+				// A client per tested key; each Client registers its key with the logger for redaction.
+				static fn( string $key ): Client => new Client( $key, $logger, $base_url, $api_log )
+			) )->register();
 			( new DiagnosticsPanel( $api_log, $stats ) )->register();
 			return;
 		}

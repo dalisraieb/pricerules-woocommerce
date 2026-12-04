@@ -265,7 +265,9 @@ treated as a failure), total timeout 2.5 s, no retries.
 
 ### Admin
 
-- **Test connection:** one `POST /pricing/resolve` with the saved key, no `customer_id`, one
+- **Test connection:** one `POST /pricing/resolve` with the key typed in the settings field (sent
+  to WordPress only in the nonce-checked AJAX request, never stored) or, if the field is empty,
+  the saved key; no `customer_id`, one
   product (`pricerules-connection-test`, quantity 1), `mode: business`. It is answered
   `PRODUCT_NOT_FOUND` and, since usage counts product lines once prices are produced, it counts
   as **one resolution** (checked in `app/api/v1/pricing/resolve/route.ts`: `quantity =
@@ -273,7 +275,8 @@ treated as a failure), total timeout 2.5 s, no retries.
   key valid (then the store currency is compared with the workspace currency locally, since the
   API carries no currency); `401` = rejected; `429` = key valid (auth is checked before limits),
   limit reached; timeout, connection error, `5xx` = unreachable; anything else = unexpected. It
-  ignores the pause after errors and ends it on success.
+  ignores the pause after errors. Only for the saved key does a success end that pause and the
+  401 notice, and a 401 set it; a typed key changes nothing stored.
 - **Base prices:** `data.items[i].base_price` (the workspace's base price for the SKU, up to 4
   decimals, `null` for `PRODUCT_NOT_FOUND`) is kept with each quote, also for `NO_RULE` and
   unknown customers, and compared with the product's WooCommerce regular price (to 4 decimals).

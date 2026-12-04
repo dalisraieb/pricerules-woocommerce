@@ -153,12 +153,15 @@ class Client {
 	/**
 	 * Check the key with one real request (anonymous, one unknown SKU: it counts as one resolution).
 	 *
-	 * Ignores and, on success, ends any pause after an error, so the storefront asks again at once.
+	 * Ignores any pause after an error. For the saved key ($saved_key true), a success ends that
+	 * pause and the 401 notice, and a 401 sets the notice. For any other key (one typed but not
+	 * saved) nothing is stored: neither the pause, the notice, nor anything derived from the key.
 	 * The result never contains the key.
 	 *
+	 * @param bool $saved_key Whether this client holds the saved key.
 	 * @return array{status: string, http: int, code: string, remaining: int|null}
 	 */
-	public function test_connection(): array {
+	public function test_connection( bool $saved_key = true ): array {
 		$result = array(
 			'status'    => self::TEST_ERROR,
 			'http'      => 0,
@@ -201,11 +204,15 @@ class Client {
 			if ( is_int( $remaining ) ) {
 				$result['remaining'] = $remaining;
 			}
-			delete_transient( self::AUTH_ERROR_TRANSIENT );
-			delete_transient( $this->backoff_key() );
+			if ( $saved_key ) {
+				delete_transient( self::AUTH_ERROR_TRANSIENT );
+				delete_transient( $this->backoff_key() );
+			}
 		} elseif ( 401 === $status ) {
 			$result['status'] = self::TEST_REJECTED;
-			set_transient( self::AUTH_ERROR_TRANSIENT, time(), DAY_IN_SECONDS );
+			if ( $saved_key ) {
+				set_transient( self::AUTH_ERROR_TRANSIENT, time(), DAY_IN_SECONDS );
+			}
 		} elseif ( 429 === $status ) {
 			// The key is checked before the limits, so it is valid.
 			$result['status'] = self::TEST_LIMITED;

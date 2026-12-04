@@ -20,21 +20,48 @@ use PriceRules\WooCommerce\Tests\TestCase;
 
 class ConnectionTestTest extends TestCase {
 
+	/** A made-up key typed in the field, different from the saved one. Not a credential. */
+	private const TYPED_KEY = 'pf_live_9e8d7c6b5a4f30211e0d9c8b7a6f5e4d3c2b1a0f9e8d7c6b';
+
 	private ApiLog $api_log;
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->configure();
 		Functions\when( 'get_woocommerce_currency' )->justReturn( 'EUR' );
+		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'sanitize_text_field' )->alias( fn( $text ) => trim( strip_tags( (string) $text ) ) );
+		Functions\expect( 'update_option' )->never();
+		Functions\expect( 'add_option' )->never();
 		$this->api_log = new ApiLog();
+		$_POST         = array();
 	}
 
-	private function test_runner( string $key = self::API_KEY ): ConnectionTest {
-		$settings = new Settings();
+	protected function tearDown(): void {
+		$_POST = array();
+		parent::tearDown();
+	}
+
+	/**
+	 * The test, with a saved key.
+	 *
+	 * @param string $saved_key The saved key.
+	 */
+	private function test_runner( string $saved_key = self::API_KEY ): ConnectionTest {
+		$this->options[ Settings::API_KEY ] = $saved_key;
+		$settings                           = new Settings();
 		return new ConnectionTest(
-			new Client( $key, new Logger(), 'https://api.test/v1', $this->api_log ),
-			new CurrencyGuard( $settings, new ConflictDetector() )
+			$settings,
+			new CurrencyGuard( $settings, new ConflictDetector() ),
+			fn( string $key ): Client => new Client( $key, new Logger(), 'https://api.test/v1', $this->api_log )
 		);
+	}
+
+	/**
+	 * The key sent in the last request's Authorization header.
+	 */
+	private function sent_key(): string {
+		return substr( end( $this->requests )[1]['headers']['Authorization'], strlen( 'Bearer ' ) );
 	}
 
 	private function ok_body( int $remaining = 499993 ): array {
@@ -185,6 +212,163 @@ class ConnectionTestTest extends TestCase {
 		$this->assertSame( 200, $entry['status'] );
 		$this->assertSame( 1, $entry['lines'] );
 		$this->assertSame( 'req_test_1', $entry['request_id'] );
+	}
+
+	public function test_the_result_says_the_saved_key_was_tested(): void {
+		$this->responses[] = self::http( 200, $this->ok_body() );
+
+		$result = $this->test_runner()->run();
+
+		$this->assertSame( ConnectionTest::TESTED_SAVED, $result['tested'] );
+		$this->assertStringStartsWith( 'Tested the saved key. Connected.', $result['message'] );
+		$this->assertStringNotContainsString( 'Save changes', $result['message'] );
+	}
+
+	public function test_a_typed_key_is_tested_instead_of_the_saved_one(): void {
+		$this->responses[] = self::http( 200, $this->ok_body() );
+
+		$result = $this->test_runner()->run( self::TYPED_KEY );
+
+		$this->assertSame( self::TYPED_KEY, $this->sent_key() );
+		$this->assertSame( ConnectionTest::STATUS_OK, $result['status'] );
+		$this->assertSame( ConnectionTest::TESTED_TYPED, $result['tested'] );
+		$this->assertStringStartsWith( 'Tested the key you typed (not saved yet). Connected.', $result['message'] );
+		$this->assertStringEndsWith( 'Click Save changes to keep this key.', $result['message'] );
+	}
+
+	public function test_an_empty_or_blank_field_tests_the_saved_key(): void {
+		foreach ( array( '', "  \n\t " ) as $typed ) {
+			$this->responses[] = self::http( 200, $this->ok_body() );
+
+			$result = $this->test_runner()->run( $typed );
+
+			$this->assertSame( self::API_KEY, $this->sent_key() );
+			$this->assertSame( ConnectionTest::TESTED_SAVED, $result['tested'] );
+		}
+	}
+
+	public function test_typing_the_saved_key_again_counts_as_the_saved_key(): void {
+		$this->responses[] = self::http( 200, $this->ok_body() );
+
+		$result = $this->test_runner()->run( ' ' . self::API_KEY . ' ' );
+
+		$this->assertSame( self::API_KEY, $this->sent_key() );
+		$this->assertSame( ConnectionTest::TESTED_SAVED, $result['tested'] );
+	}
+
+	public function test_a_typed_key_can_be_tested_before_any_key_is_saved(): void {
+		$this->responses[] = self::http( 200, $this->ok_body() );
+
+		$result = $this->test_runner( '' )->run( self::TYPED_KEY );
+
+		$this->assertSame( ConnectionTest::STATUS_OK, $result['status'] );
+		$this->assertSame( self::TYPED_KEY, $this->sent_key() );
+	}
+
+	public function test_a_valid_typed_key_with_a_currency_problem_still_asks_to_save(): void {
+		$this->options[ Settings::WORKSPACE_CURRENCY ] = '';
+		$this->responses[]                             = self::http( 200, $this->ok_body() );
+
+		$result = $this->test_runner()->run( self::TYPED_KEY );
+
+		$this->assertSame( ConnectionTest::STATUS_CURRENCY, $result['status'] );
+		$this->assertStringEndsWith( 'Click Save changes to keep this key.', $result['message'] );
+	}
+
+	public function test_a_rejected_typed_key_does_not_touch_the_saved_keys_state(): void {
+		$this->responses[] = self::http( 401, array( 'success' => false, 'error' => array( 'code' => 'UNAUTHORIZED' ) ) );
+
+		$result = $this->test_runner()->run( self::TYPED_KEY );
+
+		$this->assertSame( ConnectionTest::STATUS_REJECTED, $result['status'] );
+		$this->assertStringStartsWith( 'Tested the key you typed (not saved yet). PriceRules rejected this key', $result['message'] );
+		$this->assertStringNotContainsString( 'Save changes', $result['message'] );
+		$this->assertArrayNotHasKey( Client::AUTH_ERROR_TRANSIENT, $this->transients, 'No "key rejected" notice for a key that was never saved.' );
+	}
+
+	public function test_a_working_typed_key_does_not_clear_the_saved_keys_state(): void {
+		$backoff                                          = Client::BACKOFF_TRANSIENT . ApiKey::fingerprint( self::API_KEY );
+		$this->transients[ Client::AUTH_ERROR_TRANSIENT ] = array( time(), 60 );
+		$this->transients[ $backoff ]                     = array( time() + 300, 300 );
+		$this->responses[]                                = self::http( 200, $this->ok_body() );
+
+		$this->test_runner()->run( self::TYPED_KEY );
+
+		$this->assertArrayHasKey( Client::AUTH_ERROR_TRANSIENT, $this->transients );
+		$this->assertArrayHasKey( $backoff, $this->transients );
+	}
+
+	public function test_a_typed_key_is_never_stored_logged_or_shown(): void {
+		$fingerprint = ApiKey::fingerprint( self::TYPED_KEY );
+		$secret      = substr( self::TYPED_KEY, 8 );
+		$outcomes    = array(
+			self::http( 200, $this->ok_body(), array( 'X-Request-Id' => 'req_1' ) ),
+			self::http( 401, array( 'success' => false, 'error' => array( 'code' => 'UNAUTHORIZED' ) ) ),
+			self::http( 503, array( 'success' => false, 'error' => array( 'code' => 'PRICING_ENGINE_UNAVAILABLE' ) ) ),
+			new \WP_Error( 'http_request_failed', 'cURL error 28: timed out; Authorization: Bearer ' . self::TYPED_KEY ),
+			self::http( 200, 'Bearer ' . self::TYPED_KEY ),
+		);
+		$results = array();
+		foreach ( $outcomes as $outcome ) {
+			$this->responses[] = $outcome;
+			$results[]         = $this->test_runner()->run( self::TYPED_KEY );
+		}
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'wp_hash' )->alias( fn( $data ) => md5( (string) $data ) );
+		Functions\when( 'wp_date' )->alias( fn( $format, $timestamp ) => gmdate( 'Y-m-d H:i', $timestamp ) );
+		ob_start();
+		( new \PriceRules\WooCommerce\Admin\DiagnosticsPanel( $this->api_log, new \PriceRules\WooCommerce\Diagnostics\CustomerStats() ) )->render();
+		$panel = (string) ob_get_clean();
+
+		$this->assertCount( 5, $this->requests, 'One call per test.' );
+		$this->assertCount( 5, $this->api_log->entries(), 'Each test is in the call log.' );
+		$everything = json_encode( $results ) . json_encode( $this->transients ) . json_encode( $this->options ) . json_encode( $this->log ) . $panel;
+		foreach ( array( self::TYPED_KEY, $secret, $fingerprint ) as $leak ) {
+			$this->assertStringNotContainsString( $leak, $everything );
+		}
+		$this->assertSame( self::API_KEY, $this->options[ Settings::API_KEY ], 'The saved key is unchanged.' );
+	}
+
+	public function test_the_ajax_handler_tests_the_posted_key(): void {
+		Functions\when( 'check_ajax_referer' )->justReturn( 1 );
+		Functions\when( 'current_user_can' )->justReturn( true );
+		$_POST[ ConnectionTest::TYPED_KEY_FIELD ] = ' ' . self::TYPED_KEY . "\n";
+		$this->responses[]                        = self::http( 200, $this->ok_body() );
+		$sent                                     = null;
+		Functions\when( 'wp_send_json_success' )->alias(
+			function ( $data ) use ( &$sent ) {
+				$sent = $data;
+			}
+		);
+
+		$this->test_runner()->handle();
+
+		$this->assertSame( self::TYPED_KEY, $this->sent_key() );
+		$this->assertSame( ConnectionTest::TESTED_TYPED, $sent['tested'] );
+		$this->assertStringNotContainsString( self::TYPED_KEY, (string) json_encode( $sent ) );
+	}
+
+	public function test_the_ajax_handler_rejects_before_reading_the_key(): void {
+		Functions\expect( 'check_ajax_referer' )->once()->with( ConnectionTest::ACTION );
+		Functions\when( 'current_user_can' )->justReturn( false );
+		Functions\expect( 'wp_send_json_error' )->once();
+		Functions\expect( 'sanitize_text_field' )->never();
+		$_POST[ ConnectionTest::TYPED_KEY_FIELD ] = self::TYPED_KEY;
+
+		$this->test_runner()->handle();
+
+		$this->assertSame( array(), $this->requests );
+	}
+
+	public function test_odd_input_is_not_sent_as_a_key(): void {
+		foreach ( array( "pf_live_abc\x00def", str_repeat( 'a', ConnectionTest::MAX_KEY_LENGTH + 1 ), 'pf_live_é' ) as $typed ) {
+			$this->responses[] = self::http( 200, $this->ok_body() );
+
+			$result = $this->test_runner()->run( $typed );
+
+			$this->assertSame( self::API_KEY, $this->sent_key(), 'Falls back to the saved key.' );
+			$this->assertSame( ConnectionTest::TESTED_SAVED, $result['tested'] );
+		}
 	}
 
 	public function test_the_ajax_handler_checks_the_nonce_and_capability(): void {

@@ -250,8 +250,9 @@ class SettingsPage {
 	}
 
 	/**
-	 * Render the "Test connection" button. It tests the saved key (admin-ajax, one API call) and
-	 * shows the plain-text answer; nothing is submitted with the settings form.
+	 * Render the "Test connection" button. It tests the key typed in the API key field, or the saved
+	 * key when the field is empty (admin-ajax, one API call), and shows the plain-text answer.
+	 * Nothing is saved: the typed key goes only in that request.
 	 *
 	 * @param array<string, mixed> $field Field definition.
 	 */
@@ -269,11 +270,12 @@ class SettingsPage {
 					data-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
 					data-action="<?php echo esc_attr( ConnectionTest::ACTION ); ?>"
 					data-nonce="<?php echo esc_attr( wp_create_nonce( ConnectionTest::ACTION ) ); ?>"
+					data-key-field="<?php echo esc_attr( Settings::API_KEY ); ?>"
 					data-testing="<?php esc_attr_e( 'Testing…', 'pricerules-woocommerce' ); ?>"
 					data-failed="<?php esc_attr_e( 'The test could not run. Reload the page and try again.', 'pricerules-woocommerce' ); ?>"
 				><?php esc_html_e( 'Test connection', 'pricerules-woocommerce' ); ?></button>
 				<p id="<?php echo esc_attr( $result_id ); ?>" role="status" aria-live="polite"></p>
-				<p class="description"><?php esc_html_e( 'Checks the saved API key with one price lookup (counted as one resolution) and compares the store currency with the workspace currency. Save a new key before testing it.', 'pricerules-woocommerce' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Tests the key in the field above, or the saved key if the field is empty, without saving anything. One price lookup (counts as one resolution); also compares the store and workspace currencies.', 'pricerules-woocommerce' ); ?></p>
 			</td>
 		</tr>
 		<?php
@@ -281,7 +283,8 @@ class SettingsPage {
 	}
 
 	/**
-	 * The button's script: one POST to admin-ajax, the answer shown as text (never as HTML).
+	 * The button's script: one POST to admin-ajax with the typed key, if any; the answer shown as
+	 * text (never as HTML). The field itself is left as it is.
 	 *
 	 * @param string $button_id Button element ID.
 	 * @param string $result_id Result element ID.
@@ -290,12 +293,14 @@ class SettingsPage {
 		return sprintf(
 			'(function(){var b=document.getElementById(%1$s),o=document.getElementById(%2$s);if(!b||!o||!window.fetch){return;}'
 			. 'b.addEventListener("click",function(){var f=new FormData();f.append("action",b.dataset.action);f.append("_ajax_nonce",b.dataset.nonce);'
+			. 'var k=document.getElementById(b.dataset.keyField),v=k?k.value.replace(/\\s+/g,""):"";if(v){f.append(%3$s,v);}'
 			. 'b.disabled=true;o.style.color="";o.textContent=b.dataset.testing;'
 			. 'fetch(b.dataset.url,{method:"POST",credentials:"same-origin",body:f}).then(function(r){return r.json();}).then(function(j){'
 			. 'var d=j&&j.data?j.data:{};o.textContent=d.message||b.dataset.failed;o.style.color=j&&j.success&&"ok"===d.status?"#008a20":"#b32d2e";'
 			. '}).catch(function(){o.textContent=b.dataset.failed;o.style.color="#b32d2e";}).finally(function(){b.disabled=false;});});})();',
 			wp_json_encode( $button_id ),
-			wp_json_encode( $result_id )
+			wp_json_encode( $result_id ),
+			wp_json_encode( ConnectionTest::TYPED_KEY_FIELD )
 		);
 	}
 

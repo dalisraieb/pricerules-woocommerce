@@ -153,6 +153,32 @@ class SettingsPageTest extends TestCase {
 		$this->assertStringNotContainsString( 'innerHTML', $script );
 	}
 
+	public function test_the_script_sends_the_typed_key_only_when_there_is_one_and_leaves_the_field_alone(): void {
+		Functions\when( 'wp_json_encode' )->alias( fn( $data ) => json_encode( $data ) );
+
+		$script = SettingsPage::test_connection_script( 'b', 'o' );
+
+		$this->assertStringContainsString( 'k=document.getElementById(b.dataset.keyField),v=k?k.value.replace(/\s+/g,""):""', $script );
+		$this->assertStringContainsString( 'if(v){f.append("api_key",v);}', $script );
+		$this->assertStringNotContainsString( 'k.value=', $script, 'The script never writes the field.' );
+		$this->assertStringNotContainsString( 'localStorage', $script );
+	}
+
+	public function test_the_button_points_at_the_api_key_field_and_explains_what_is_tested(): void {
+		Functions\when( 'admin_url' )->alias( fn( $path = '' ) => 'https://shop.test/wp-admin/' . $path );
+		Functions\when( 'wp_create_nonce' )->justReturn( 'nonce123' );
+		Functions\when( 'esc_attr_e' )->alias( fn( $text ) => print( $text ) );
+		Functions\when( 'esc_html_e' )->alias( fn( $text ) => print( $text ) );
+		Functions\when( 'wp_print_inline_script_tag' )->justReturn( null );
+
+		ob_start();
+		$this->page->render_test_connection_field( array( 'title' => 'Connection' ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'data-key-field="' . Settings::API_KEY . '"', $html );
+		$this->assertStringContainsString( 'Tests the key in the field above, or the saved key if the field is empty, without saving anything.', $html );
+	}
+
 	public function test_the_settings_no_longer_say_the_cart_uses_woocommerce_prices(): void {
 		$text = (string) json_encode( $this->page->fields() );
 

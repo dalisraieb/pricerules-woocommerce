@@ -47,12 +47,21 @@ until you have checked your prices as an administrator.
   WooCommerce → PriceRules in the menu. Both open WooCommerce → Settings → PriceRules. There is no
   top-level menu item. The settings tab links to [pricerules.app](https://pricerules.app) to
   manage rules.
-- **Test connection** (next to the API key): one `POST /pricing/resolve` with the *saved* key,
-  anonymous, for one made-up SKU (it counts as one resolution). The answer is one of: connected
-  (with the resolutions left this period), key rejected (401), PriceRules unreachable (timeout,
-  connection error, 5xx), key valid but rate or monthly limit reached (429), or key valid but the
-  store currency doesn't match the workspace currency (or no workspace currency is set). The key
-  is never part of the answer. A successful test also ends any pause after an earlier error.
+- **Test connection** (next to the API key): tests the key typed in the API key field, or the
+  saved key when the field is empty, without saving anything. One `POST /pricing/resolve`,
+  anonymous, for one made-up SKU (it counts as one resolution). The answer starts with "Tested the
+  key you typed (not saved yet)." or "Tested the saved key." and is one of: connected (with the
+  resolutions left this period), key rejected (401), PriceRules unreachable (timeout, connection
+  error, 5xx), key valid but rate or monthly limit reached (429), or key valid but the store
+  currency doesn't match the workspace currency (or no workspace currency is set). A typed key
+  that works ends with a reminder to click Save changes.
+  - The typed key is sent only in the nonce-protected AJAX request (`manage_woocommerce`
+    required), used for that one call and dropped: it is never saved, logged, put in the
+    diagnostics or printed back. Testing it changes nothing stored for the saved key (no "key
+    rejected" notice, the pause after errors is kept).
+  - A test of the saved key also ends any pause after an earlier error, and a 401 shows the "key
+    rejected" notice.
+  - The key is never part of the answer.
 - **Order screen:** the `_pricerules_reason` line meta shows a readable label ("Contract price",
   "Customer group price", "Business price") next to the stored code, e.g.
   `Contract price MOST_SPECIFIC_RULE (Acme contract)`. The stored value is unchanged.
@@ -143,7 +152,6 @@ Layout:
   "Prices entered with tax". PriceRules never adds or removes tax.
 - The base price warning only covers products the storefront priced recently (for logged-in,
   mapped customers), not the whole catalogue.
-- "Test connection" tests the saved key; a key typed but not saved is not tested.
 
 ## Next steps
 
