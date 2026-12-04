@@ -1,0 +1,103 @@
+<?php
+/**
+ * Settings page: the API key is never printed in full.
+ *
+ * @package PriceRules\WooCommerce\Tests
+ */
+
+namespace PriceRules\WooCommerce\Tests\Unit\Settings;
+
+use Brain\Monkey\Functions;
+use PriceRules\WooCommerce\Api\Client;
+use PriceRules\WooCommerce\Settings\Settings;
+use PriceRules\WooCommerce\Settings\SettingsPage;
+use PriceRules\WooCommerce\Tests\TestCase;
+
+class SettingsPageTest extends TestCase {
+
+	private SettingsPage $page;
+
+	protected function setUp(): void {
+		parent::setUp();
+		$this->configure();
+		$this->page = new SettingsPage( new Settings() );
+		Functions\when( 'get_woocommerce_currencies' )->justReturn(
+			array(
+				'EUR' => 'Euro',
+				'USD' => 'US dollar',
+			)
+		);
+		$_POST = array();
+	}
+
+	protected function tearDown(): void {
+		$_POST = array();
+		parent::tearDown();
+	}
+
+	private function render_key_field(): string {
+		ob_start();
+		$this->page->render_api_key_field(
+			array(
+				'id'    => Settings::API_KEY,
+				'title' => 'API key',
+			)
+		);
+		return (string) ob_get_clean();
+	}
+
+	public function test_the_key_field_never_prints_the_full_key(): void {
+		$html = $this->render_key_field();
+
+		$this->assertStringNotContainsString( self::API_KEY, $html );
+		$this->assertStringNotContainsString( substr( self::API_KEY, 8, 20 ), $html );
+		$this->assertStringContainsString( 'pf_live_1a2b••••9f0e', $html );
+		$this->assertMatchesRegularExpression( '/type="password"/', $html );
+		$this->assertMatchesRegularExpression( '/value=""/', $html );
+	}
+
+	public function test_the_field_definitions_do_not_carry_the_key(): void {
+		$this->assertStringNotContainsString( self::API_KEY, (string) json_encode( $this->page->fields() ) );
+	}
+
+	public function test_an_empty_submission_keeps_the_stored_key(): void {
+		// null tells WooCommerce not to update the option.
+		$this->assertNull( $this->page->sanitize_api_key( '', array(), '' ) );
+		$this->assertNull( $this->page->sanitize_api_key( '', array(), '   ' ) );
+	}
+
+	public function test_a_new_key_is_saved_and_the_old_401_forgotten(): void {
+		$this->transients[ Client::AUTH_ERROR_TRANSIENT ] = array( time(), 60 );
+
+		$this->assertSame( 'pf_live_new0123', $this->page->sanitize_api_key( '', array(), " pf_live_new0123\n" ) );
+		$this->assertArrayNotHasKey( Client::AUTH_ERROR_TRANSIENT, $this->transients );
+	}
+
+	public function test_the_key_can_be_removed(): void {
+		$_POST[ SettingsPage::CLEAR_KEY ] = '1';
+
+		$this->assertSame( '', $this->page->sanitize_api_key( '', array(), '' ) );
+	}
+
+	public function test_currency_must_be_a_known_code(): void {
+		$this->assertSame( 'EUR', $this->page->sanitize_currency( 'eur' ) );
+		$this->assertSame( '', $this->page->sanitize_currency( 'XXX' ) );
+	}
+
+	public function test_cache_ttl_is_clamped(): void {
+		$this->assertSame( Settings::MIN_CACHE_TTL, Settings::clamp_ttl( '0' ) );
+		$this->assertSame( Settings::MAX_CACHE_TTL, Settings::clamp_ttl( 999999 ) );
+		$this->assertSame( Settings::DEFAULT_CACHE_TTL, Settings::clamp_ttl( 'abc' ) );
+	}
+
+	public function test_defaults_are_safe(): void {
+		$this->options = array();
+		$settings      = new Settings();
+
+		$this->assertFalse( $settings->is_enabled() );
+		$this->assertTrue( $settings->is_test_mode() );
+		$this->assertFalse( $settings->pricerules_wins() );
+		$this->assertSame( Settings::MAPPING_USER_ID, $settings->customer_mapping() );
+		$this->assertSame( '', $settings->workspace_currency() );
+	}
+}

@@ -1,0 +1,22 @@
+/vendor/
+/node_modules/
+/.phpunit.cache/
+/.phpunit.result.cache
+/build/
+/dist/
+*.zip
+*.log
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+/wp-config-local.php
+auth.json
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

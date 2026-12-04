@@ -1,0 +1,66 @@
+<?php
+/**
+ * One resolved line.
+ *
+ * @package PriceRules\WooCommerce
+ */
+
+namespace PriceRules\WooCommerce\Api;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * What PriceRules answered for one SKU: a price to show, or none (keep WooCommerce's).
+ */
+final class PriceQuote {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param string|null $price        The unit price to apply, as a decimal string, or null to keep WooCommerce's price.
+	 * @param string      $match_reason The API's match_reason (or CUSTOMER_NOT_FOUND).
+	 * @param string|null $rule_name    The applied rule's name, if any.
+	 */
+	public function __construct(
+		public readonly ?string $price,
+		public readonly string $match_reason,
+		public readonly ?string $rule_name = null
+	) {}
+
+	/**
+	 * Whether a PriceRules price applies.
+	 */
+	public function has_price(): bool {
+		return null !== $this->price;
+	}
+
+	/**
+	 * For the cache.
+	 *
+	 * @return array{p: string|null, m: string, r: string|null}
+	 */
+	public function to_array(): array {
+		return array(
+			'p' => $this->price,
+			'm' => $this->match_reason,
+			'r' => $this->rule_name,
+		);
+	}
+
+	/**
+	 * From the cache; null when the stored value isn't one of ours.
+	 *
+	 * @param mixed $value Stored value.
+	 */
+	public static function from_array( $value ): ?self {
+		if ( ! is_array( $value ) || ! array_key_exists( 'p', $value ) || ! isset( $value['m'] ) || ! is_string( $value['m'] ) ) {
+			return null;
+		}
+		$price = $value['p'];
+		if ( null !== $price && ( ! is_string( $price ) || ! is_numeric( $price ) ) ) {
+			return null;
+		}
+		$rule = isset( $value['r'] ) && is_string( $value['r'] ) ? $value['r'] : null;
+		return new self( $price, $value['m'], $rule );
+	}
+}
