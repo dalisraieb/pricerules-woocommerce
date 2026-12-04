@@ -85,7 +85,7 @@ class SettingsPage {
 				'id'    => Settings::PREFIX . 'section',
 				'type'  => 'title',
 				'title' => __( 'PriceRules', 'pricerules-woocommerce' ),
-				'desc'  => __( 'Logged-in customers see their own prices from PriceRules on product pages. Guests, and every error or timeout, keep WooCommerce\'s normal prices. Nothing is written to your products.', 'pricerules-woocommerce' ),
+				'desc'  => __( 'Logged-in customers see their own prices from PriceRules on product pages, in the cart and at checkout. Guests keep WooCommerce\'s normal prices. On product pages and in the cart, an error or timeout also keeps WooCommerce\'s prices; at checkout, the setting below decides. Nothing is written to your products.', 'pricerules-woocommerce' ),
 			),
 			array(
 				'id'      => Settings::ENABLED,
@@ -99,7 +99,7 @@ class SettingsPage {
 				'type'     => 'checkbox',
 				'title'    => __( 'Test mode', 'pricerules-woocommerce' ),
 				'desc'     => __( 'Only administrators see PriceRules prices', 'pricerules-woocommerce' ),
-				'desc_tip' => __( 'Recommended until cart pricing is available: in this version the cart still uses WooCommerce prices.', 'pricerules-woocommerce' ),
+				'desc_tip' => __( 'Recommended while you check your prices: customers keep WooCommerce prices everywhere (product pages, cart and checkout) and only administrators see PriceRules prices.', 'pricerules-woocommerce' ),
 				'default'  => 'yes',
 			),
 			array(
@@ -157,8 +157,20 @@ class SettingsPage {
 				'id'      => Settings::SHOW_REASON,
 				'type'    => 'checkbox',
 				'title'   => __( 'Pricing reason', 'pricerules-woocommerce' ),
-				'desc'    => __( 'Show the reason under each cart line (used once cart pricing is available)', 'pricerules-woocommerce' ),
+				'desc'    => __( 'Show customers why a cart line has their price (for example "Your contract price")', 'pricerules-woocommerce' ),
 				'default' => 'no',
+			),
+			array(
+				'id'       => Settings::CHECKOUT_FALLBACK,
+				'type'     => 'select',
+				'title'    => __( 'If PriceRules is unavailable at checkout', 'pricerules-woocommerce' ),
+				'desc'     => __( 'When an order is placed, prices are confirmed with PriceRules once more. If PriceRules can\'t answer then, either stop the order with a message asking the customer to try again, or charge WooCommerce prices. Product pages and the cart always fall back to WooCommerce prices.', 'pricerules-woocommerce' ),
+				'options'  => array(
+					Settings::CHECKOUT_BLOCK           => __( 'Block checkout with a message (default)', 'pricerules-woocommerce' ),
+					Settings::CHECKOUT_USE_WOOCOMMERCE => __( 'Use WooCommerce prices', 'pricerules-woocommerce' ),
+				),
+				'default'  => Settings::CHECKOUT_BLOCK,
+				'desc_tip' => __( 'Either way, an order is never placed at a price the customer was not shown: if a price changed, the order stops and the customer sees the new price.', 'pricerules-woocommerce' ),
 			),
 			array(
 				'id'      => Settings::PRICERULES_WINS,

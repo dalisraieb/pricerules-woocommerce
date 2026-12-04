@@ -100,4 +100,20 @@ class SettingsPageTest extends TestCase {
 		$this->assertSame( Settings::MAPPING_USER_ID, $settings->customer_mapping() );
 		$this->assertSame( '', $settings->workspace_currency() );
 	}
+
+	public function test_the_checkout_outage_setting_defaults_to_blocking(): void {
+		$fields = array_column( $this->page->fields(), null, 'id' );
+
+		$this->assertSame( Settings::CHECKOUT_BLOCK, $fields[ Settings::CHECKOUT_FALLBACK ]['default'] );
+		$this->assertSame( array( Settings::CHECKOUT_BLOCK, Settings::CHECKOUT_USE_WOOCOMMERCE ), array_keys( $fields[ Settings::CHECKOUT_FALLBACK ]['options'] ) );
+		$this->assertSame( 'If PriceRules is unavailable at checkout', $fields[ Settings::CHECKOUT_FALLBACK ]['title'] );
+	}
+
+	public function test_the_settings_no_longer_say_the_cart_uses_woocommerce_prices(): void {
+		$text = (string) json_encode( $this->page->fields() );
+
+		$this->assertStringNotContainsString( 'cart still uses WooCommerce prices', $text );
+		$this->assertStringNotContainsString( 'once cart pricing is available', $text );
+		$this->assertStringContainsString( 'in the cart and at checkout', $text );
+	}
 }

@@ -17,5 +17,11 @@ if ( ! class_exists( 'WP_Error' ) ) {
 		public function get_error_message(): string {
 			return $this->message;
 		}
+
+		public array $added = array();
+
+		public function add( $code, $message ): void {
+			$this->added[] = array( $code, $message );
+		}
 	}
 }

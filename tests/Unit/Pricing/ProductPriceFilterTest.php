@@ -15,6 +15,7 @@ use PriceRules\WooCommerce\Logger;
 use PriceRules\WooCommerce\Pricing\PriceCache;
 use PriceRules\WooCommerce\Pricing\PriceProvider;
 use PriceRules\WooCommerce\Pricing\ProductPriceFilter;
+use PriceRules\WooCommerce\Pricing\SalePriceGuard;
 use PriceRules\WooCommerce\Safety\ConflictDetector;
 use PriceRules\WooCommerce\Safety\CurrencyGuard;
 use PriceRules\WooCommerce\Safety\Gate;
@@ -80,12 +81,12 @@ class ProductPriceFilterTest extends TestCase {
 		Functions\when( 'current_user_can' )->justReturn( false );
 	}
 
-	private function filter(): ProductPriceFilter {
+	private function filter( bool $sale_guard = false ): ProductPriceFilter {
 		$settings = new Settings();
 		$detector = new ConflictDetector();
 		$gate     = new Gate( $settings, $detector, new CurrencyGuard( $settings, $detector ), new CustomerResolver( $settings ) );
 		$provider = new PriceProvider( new Client( self::API_KEY, new Logger(), 'https://api.test/v1' ), new PriceCache( 'scope', 300 ) );
-		return new ProductPriceFilter( $gate, $provider, $this->page_cache );
+		return new ProductPriceFilter( $gate, $provider, $this->page_cache, null, $sale_guard ? new SalePriceGuard( new Logger() ) : null );
 	}
 
 	public function test_a_customer_sees_their_price_on_the_product_page(): void {
@@ -243,5 +244,18 @@ class ProductPriceFilterTest extends TestCase {
 		$page_cache->disable();
 
 		$this->assertTrue( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE );
+	}
+
+	public function test_a_lower_active_sale_price_is_kept_on_the_product_page(): void {
+		$this->products[10]             = new FakeProduct( 10, 'BOLT-10', '7' );
+		$this->products[10]->sale_price = '7';
+		$this->responses[]              = self::http( 200, self::resolve_body( array( self::item( 'BOLT-10', 8.0 ) ) ) );
+		$filter                         = $this->filter( true );
+
+		$filter->prepare();
+
+		$this->assertSame( array(), $filter->applied_prices() );
+		$this->assertSame( 0, $this->page_cache->calls );
+		$this->assertSame( 'info', $this->log[0][0] );
 	}
 }

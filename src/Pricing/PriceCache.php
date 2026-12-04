@@ -71,4 +71,16 @@ class PriceCache {
 	public function set( string $customer_id, int $product_id, string $sku, int $quantity, PriceQuote $quote ): void {
 		set_transient( $this->key( $customer_id, $product_id, $sku, $quantity ), $quote->to_array(), $this->ttl );
 	}
+
+	/**
+	 * Forget a quote.
+	 *
+	 * @param string $customer_id Customer.
+	 * @param int    $product_id  Product ID.
+	 * @param string $sku         SKU.
+	 * @param int    $quantity    Quantity.
+	 */
+	public function delete( string $customer_id, int $product_id, string $sku, int $quantity ): void {
+		delete_transient( $this->key( $customer_id, $product_id, $sku, $quantity ) );
+	}
 }

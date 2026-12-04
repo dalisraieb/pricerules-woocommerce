@@ -12,20 +12,22 @@ Shows logged-in B2B customers their own prices from the PriceRules API. Guests a
 
 == Description ==
 
-PriceRules keeps your customer-specific prices (contract prices, group discounts, volume breaks) in one place. This plugin asks PriceRules for the logged-in customer's price and shows it on the product page.
+PriceRules keeps your customer-specific prices (contract prices, group discounts, volume breaks) in one place. This plugin asks PriceRules for the logged-in customer's price and uses it on the product page, in the cart and at checkout.
 
 * Guests always see your normal WooCommerce prices.
 * Nothing is written to your products: prices change only on screen, for that customer.
-* If PriceRules is slow (over 2.5 seconds), down or returns anything unexpected, the normal price is shown and the problem is logged under WooCommerce → Status → Logs (source "pricerules").
+* On product pages and in the cart, if PriceRules is slow (over 2.5 seconds), down or returns anything unexpected, the normal price is shown and the problem is logged under WooCommerce → Status → Logs (source "pricerules").
 * Pages showing a customer's own price are never page-cached.
 * If another pricing plugin or a currency switcher is active, or the store currency is not your PriceRules workspace currency, no PriceRules prices are shown and an admin warning explains why.
 * Test mode (on by default): only administrators see PriceRules prices.
 
-This version prices product pages only. The cart and checkout still use WooCommerce prices, so keep test mode on until cart pricing ships.
+* When an order is placed, prices are confirmed with PriceRules once more. If a price changed, the order stops and the customer sees the new price. If PriceRules can't answer, the order is blocked by default; a setting can use WooCommerce prices instead.
+* An active WooCommerce sale price lower than the PriceRules price is kept.
+* Order lines record the PriceRules price, WooCommerce's price, the reason and the time, visible to admins only.
 
 = External service =
 
-This plugin sends requests to the PriceRules API (https://pricerules.app/api/v1) when a logged-in customer views a product page. Each request contains your API key, the customer ID chosen in the settings (by default the WordPress user ID; the email address only if you choose it) and the product SKUs with quantities. Nothing is sent for guests. PriceRules terms: https://pricerules.app/terms. Privacy policy: https://pricerules.app/privacy
+This plugin sends requests to the PriceRules API (https://pricerules.app/api/v1) when a logged-in customer views a product page or the cart, or places an order. Each request contains your API key, the customer ID chosen in the settings (by default the WordPress user ID; the email address only if you choose it) and the product SKUs with quantities. Nothing is sent for guests. PriceRules terms: https://pricerules.app/terms. Privacy policy: https://pricerules.app/privacy
 
 == Installation ==
 

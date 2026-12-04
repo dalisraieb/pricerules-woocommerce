@@ -77,4 +77,71 @@ class PriceProvider {
 
 		return $quotes;
 	}
+
+	/**
+	 * Quotes for cart lines, each at its own quantity, in at most one API request.
+	 *
+	 * Unlike quotes(), a failure is reported: null means the API was needed and gave no usable
+	 * answer (error, timeout, pause after an error, more than Client::MAX_PRODUCTS SKUs).
+	 *
+	 * @param string                                        $customer_id PriceRules customer_id (never empty).
+	 * @param array<int, array{sku: string, quantity: int}> $lines   Product ID => SKU and quantity (SKU never empty).
+	 * @param bool                                          $fresh       Ask the API even for cached lines (the answer is cached).
+	 * @return array<int, PriceQuote>|null Product ID => quote (lines the API didn't answer are absent), or null on failure.
+	 */
+	public function line_quotes( string $customer_id, array $lines, bool $fresh = false ): ?array {
+		if ( '' === $customer_id || ! $lines ) {
+			return array();
+		}
+
+		$quotes  = array();
+		$missing = array();
+		foreach ( $lines as $product_id => $line ) {
+			$cached = $fresh ? null : $this->cache->get( $customer_id, $product_id, $line['sku'], $line['quantity'] );
+			if ( null !== $cached ) {
+				$quotes[ $product_id ] = $cached;
+			} else {
+				$missing[ $product_id ] = $line;
+			}
+		}
+
+		if ( ! $missing ) {
+			return $quotes;
+		}
+
+		$request = array();
+		foreach ( $missing as $line ) {
+			$request[ $line['sku'] ] = $line['quantity'];
+		}
+
+		$resolved = $this->client->resolve( $customer_id, $request );
+		if ( null === $resolved ) {
+			return null;
+		}
+
+		foreach ( $missing as $product_id => $line ) {
+			if ( ! isset( $resolved[ $line['sku'] ] ) ) {
+				continue;
+			}
+			$quotes[ $product_id ] = $resolved[ $line['sku'] ];
+			$this->cache->set( $customer_id, $product_id, $line['sku'], $line['quantity'], $resolved[ $line['sku'] ] );
+		}
+
+		return $quotes;
+	}
+
+	/**
+	 * Forget cached quotes for lines (so the next page view asks again).
+	 *
+	 * @param string                                        $customer_id Customer.
+	 * @param array<int, array{sku: string, quantity: int}> $lines   Product ID => SKU and quantity.
+	 */
+	public function forget( string $customer_id, array $lines ): void {
+		if ( '' === $customer_id ) {
+			return;
+		}
+		foreach ( $lines as $product_id => $line ) {
+			$this->cache->delete( $customer_id, $product_id, $line['sku'], $line['quantity'] );
+		}
+	}
 }

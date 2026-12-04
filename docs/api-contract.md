@@ -115,7 +115,7 @@ Rule types: `fixed` (price becomes the value), `discount` (percent off base), `a
 - `data` is an array; `data[i]` answers `requests[i]` and has the single-resolve `data` shape.
 - One `mode` and `as_of` for every entry.
 
-The plugin prices one customer per page, so it only uses `/pricing/resolve`.
+The plugin prices one customer per page or cart, so it only uses `/pricing/resolve`.
 
 ## Errors
 
@@ -201,14 +201,54 @@ What the docs recommend a store does (a recommendation, not API behaviour):
 
 ## How this plugin applies the contract
 
-- One `POST /pricing/resolve` per product page (the product plus its variations, de-duplicated by
-  SKU, at most 500), `mode: business`, quantity 1, total timeout 2.5 s, no retries.
+Every call: one `POST /pricing/resolve`, `mode: business`, at most 500 SKUs (more: no request,
+treated as a failure), total timeout 2.5 s, no retries.
+
 - A price is used only when `success` is `true`, `data.customer.found` is `true`, the item's SKU
   matches, `applied_rule` is not `null` and `final_price` is a finite number ≥ 0. `NO_RULE`,
   `RULE_EXCEEDS_BASE_PRICE` and `PRODUCT_NOT_FOUND` keep the WooCommerce price, because
   PriceRules' `base_price` may differ from the store's.
-- Any error, timeout or unexpected body: no PriceRules price (WooCommerce's own price shows) and a
-  log entry. The plugin **fails open**, on purpose, unlike the docs' recommendation; see the
-  README.
+- If the product has an active WooCommerce sale price lower than the PriceRules price, the sale
+  price is kept and a note is logged. A customer never pays more than the price every guest sees.
 - After 429 / 503 / timeouts the plugin stops calling for a short time
   (`Retry-After` capped at 60 s); after 401, for 5 minutes. It never waits.
+
+### Product pages
+
+- One request per page: the product plus its variations, de-duplicated by SKU, quantity 1.
+- Any error, timeout or unexpected body: WooCommerce's own price shows and the problem is logged.
+  Product pages **fail open**.
+
+### Cart
+
+- On `woocommerce_before_calculate_totals`: one request for every cart line with a SKU, each at its
+  cart quantity (so `minimum_quantity` breaks apply). A SKU in several lines is sent once, at the
+  lines' total quantity. Lines without a SKU keep WooCommerce's price.
+- The price is applied by filtering `get_price()` for the cart's own product objects; nothing is
+  written to the product. Answers are cached per customer + product + quantity.
+- Any failure keeps WooCommerce's prices in the cart (fail open), like product pages.
+- With "Pricing reason" on, a customer-facing label derived from `match_reason` is shown under the
+  line ("Your contract price", "Your customer group price", "Business price", …). Rule names are
+  not shown (they are internal); `pricerules_wc_cart_reason` changes the text.
+
+### Placing an order
+
+- When the order is placed, the plugin asks once more, bypassing the cache. For each line it
+  compares the price the customer last saw (kept in the WooCommerce session), the price the order
+  would charge and the fresh answer. If any differs, the order is stopped with a notice naming the
+  old and new price; the customer sees the new price and places the order again. A price change is
+  never charged silently.
+- If PriceRules can't answer at that moment, the setting "If PriceRules is unavailable at checkout"
+  decides:
+  - **Block checkout** (default): the order is stopped with "We couldn't confirm your prices right
+    now…". This follows the docs' **fail closed** advice for contract customers.
+  - **Use WooCommerce prices**: cached PriceRules prices are dropped and WooCommerce prices are
+    used. If the customer was shown PriceRules prices, the order still stops once (prices changed)
+    so they see the WooCommerce prices before paying.
+- Classic checkout: checked on `woocommerce_after_checkout_validation`. Block checkout (Store
+  API): checked on `woocommerce_store_api_checkout_update_order_meta`, before payment.
+- Each order line priced by PriceRules stores, as admin-only line item meta: `_pricerules_price`,
+  `_pricerules_wc_price` (WooCommerce's price for the line), `_pricerules_reason`
+  (`match_reason` and rule name) and `_pricerules_priced_at` (UTC, ISO 8601).
+- The docs' "keep the last price for 15 minutes and use it when a call fails" is not used at
+  checkout: a stale price is never charged.
