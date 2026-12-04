@@ -25,6 +25,12 @@ class Settings {
 	public const TEST_MODE          = self::PREFIX . 'test_mode';
 	public const WORKSPACE_CURRENCY = self::PREFIX . 'workspace_currency';
 	public const PRICERULES_WINS    = self::PREFIX . 'pricerules_wins';
+	public const CHECKOUT_FALLBACK  = self::PREFIX . 'checkout_unavailable';
+
+	/** If PriceRules is unavailable at checkout: stop the order (default). */
+	public const CHECKOUT_BLOCK = 'block';
+	/** If PriceRules is unavailable at checkout: charge WooCommerce prices. */
+	public const CHECKOUT_USE_WOOCOMMERCE = 'woocommerce';
 
 	public const MAPPING_USER_ID   = 'user_id';
 	public const MAPPING_USER_META = 'user_meta';
@@ -77,7 +83,7 @@ class Settings {
 	}
 
 	/**
-	 * Whether to show the pricing reason under cart lines (stored now, used by the cart feature).
+	 * Whether to show the pricing reason under cart lines.
 	 */
 	public function show_reason(): bool {
 		return 'yes' === get_option( self::SHOW_REASON, 'no' );
@@ -103,6 +109,15 @@ class Settings {
 	 */
 	public function pricerules_wins(): bool {
 		return 'yes' === get_option( self::PRICERULES_WINS, 'no' );
+	}
+
+	/**
+	 * What to do when PriceRules can't confirm prices as an order is placed (default: block).
+	 */
+	public function checkout_fallback(): string {
+		return self::CHECKOUT_USE_WOOCOMMERCE === get_option( self::CHECKOUT_FALLBACK, self::CHECKOUT_BLOCK )
+			? self::CHECKOUT_USE_WOOCOMMERCE
+			: self::CHECKOUT_BLOCK;
 	}
 
 	/**

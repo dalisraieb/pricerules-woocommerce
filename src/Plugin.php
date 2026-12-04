@@ -10,11 +10,15 @@ namespace PriceRules\WooCommerce;
 use PriceRules\WooCommerce\Admin\Notices;
 use PriceRules\WooCommerce\Api\ApiKey;
 use PriceRules\WooCommerce\Api\Client;
+use PriceRules\WooCommerce\Cart\CartPricing;
+use PriceRules\WooCommerce\Cart\CheckoutGuard;
 use PriceRules\WooCommerce\Customer\CustomerResolver;
 use PriceRules\WooCommerce\Http\PageCache;
+use PriceRules\WooCommerce\Order\OrderLineMeta;
 use PriceRules\WooCommerce\Pricing\PriceCache;
 use PriceRules\WooCommerce\Pricing\PriceProvider;
 use PriceRules\WooCommerce\Pricing\ProductPriceFilter;
+use PriceRules\WooCommerce\Pricing\SalePriceGuard;
 use PriceRules\WooCommerce\Safety\ConflictDetector;
 use PriceRules\WooCommerce\Safety\CurrencyGuard;
 use PriceRules\WooCommerce\Safety\Gate;
@@ -68,6 +72,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			( new SettingsPage( $settings ) )->register();
 			( new Notices( $settings, $gate ) )->register();
+			( new OrderLineMeta() )->register();
 			return;
 		}
 
@@ -87,6 +92,13 @@ final class Plugin {
 			$settings->cache_ttl()
 		);
 
-		( new ProductPriceFilter( $gate, new PriceProvider( $client, $cache ), new PageCache() ) )->register();
+		$provider = new PriceProvider( $client, $cache );
+		$sale     = new SalePriceGuard( $logger );
+		$cart     = new CartPricing( $gate, $provider, $sale, $settings );
+
+		$cart->register();
+		( new CheckoutGuard( $cart, $settings, $logger ) )->register();
+		( new OrderLineMeta( $cart ) )->register();
+		( new ProductPriceFilter( $gate, $provider, new PageCache(), $cart, $sale ) )->register();
 	}
 }

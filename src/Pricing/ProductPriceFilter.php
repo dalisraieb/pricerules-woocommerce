@@ -7,6 +7,7 @@
 
 namespace PriceRules\WooCommerce\Pricing;
 
+use PriceRules\WooCommerce\Cart\CartPricing;
 use PriceRules\WooCommerce\Http\PageCache;
 use PriceRules\WooCommerce\Safety\Gate;
 
@@ -18,8 +19,8 @@ defined( 'ABSPATH' ) || exit;
  * mark the page uncacheable and filter the prices WooCommerce reads.
  *
  * Nothing is written: no product, meta or price is ever saved. Prices only change in memory, for
- * this request, for the products of this page. Related products, the cart and checkout keep
- * WooCommerce's prices.
+ * this request, for the products of this page. Related products keep WooCommerce's prices; the
+ * cart's own product objects are priced by CartPricing (at their cart quantity), never here.
  */
 class ProductPriceFilter {
 
@@ -48,6 +49,13 @@ class ProductPriceFilter {
 	private string $hash_tag = '';
 
 	/**
+	 * Products of this page by ID (for the sale price guard).
+	 *
+	 * @var array<int, \WC_Product>
+	 */
+	private array $products = array();
+
+	/**
 	 * Depth of cart total calculations in progress.
 	 *
 	 * @var int
@@ -57,14 +65,18 @@ class ProductPriceFilter {
 	/**
 	 * Constructor.
 	 *
-	 * @param Gate          $gate       All conditions.
-	 * @param PriceProvider $provider   Prices.
-	 * @param PageCache     $page_cache Page cache control.
+	 * @param Gate                $gate       All conditions.
+	 * @param PriceProvider       $provider   Prices.
+	 * @param PageCache           $page_cache Page cache control.
+	 * @param CartPricing|null    $cart       Cart pricing (its product objects are left to it).
+	 * @param SalePriceGuard|null $sale       Keeps a lower WooCommerce sale price.
 	 */
 	public function __construct(
 		private Gate $gate,
 		private PriceProvider $provider,
-		private PageCache $page_cache
+		private PageCache $page_cache,
+		private ?CartPricing $cart = null,
+		private ?SalePriceGuard $sale = null
 	) {}
 
 	/**
@@ -108,9 +120,14 @@ class ProductPriceFilter {
 		}
 
 		foreach ( $this->provider->quotes( $customer_id, $skus, self::QUANTITY ) as $product_id => $quote ) {
-			if ( $quote->has_price() ) {
-				$this->prices[ $product_id ] = (string) $quote->price;
+			if ( ! $quote->has_price() ) {
+				continue;
 			}
+			$priced = $this->products[ $product_id ] ?? null;
+			if ( null !== $this->sale && null !== $priced && $this->sale->sale_is_lower( $priced, (string) $quote->price ) ) {
+				continue;
+			}
+			$this->prices[ $product_id ] = (string) $quote->price;
 		}
 
 		if ( ! $this->prices ) {
@@ -128,7 +145,7 @@ class ProductPriceFilter {
 		add_filter( 'woocommerce_variation_prices_price', array( $this, 'filter_variation_price' ), 99, 2 );
 		add_filter( 'woocommerce_get_variation_prices_hash', array( $this, 'filter_variation_prices_hash' ), 99, 2 );
 
-		// Cart pricing isn't part of this version: never change a price while the cart is totalled.
+		// The cart is priced by CartPricing, at cart quantities: never change a price while it is totalled.
 		add_action( 'woocommerce_before_calculate_totals', array( $this, 'start_totals' ), 0 );
 		add_action( 'woocommerce_after_calculate_totals', array( $this, 'end_totals' ), PHP_INT_MAX );
 	}
@@ -143,7 +160,8 @@ class ProductPriceFilter {
 		$skus = array();
 		$sku  = trim( (string) $product->get_sku() );
 		if ( '' !== $sku ) {
-			$skus[ $product->get_id() ] = $sku;
+			$skus[ $product->get_id() ]           = $sku;
+			$this->products[ $product->get_id() ] = $product;
 		}
 
 		foreach ( $product->get_children() as $child_id ) {
@@ -154,7 +172,8 @@ class ProductPriceFilter {
 			// A variation without its own SKU reports its parent's.
 			$child_sku = trim( (string) $child->get_sku() );
 			if ( '' !== $child_sku ) {
-				$skus[ (int) $child_id ] = $child_sku;
+				$skus[ (int) $child_id ]           = $child_sku;
+				$this->products[ (int) $child_id ] = $child;
 			}
 		}
 
@@ -170,6 +189,9 @@ class ProductPriceFilter {
 	 */
 	public function filter_price( $price, $product ) {
 		if ( $this->calculating_totals > 0 || ! is_object( $product ) ) {
+			return $price;
+		}
+		if ( null !== $this->cart && $this->cart->owns( $product ) ) {
 			return $price;
 		}
 		return $this->prices[ $product->get_id() ] ?? $price;

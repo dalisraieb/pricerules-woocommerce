@@ -39,6 +39,13 @@ class NoProductWritesTest extends TestCase {
 			}
 			++$checked;
 			$code = (string) file_get_contents( $file->getPathname() );
+			if ( 'OrderLineMeta.php' === $file->getFilename() ) {
+				// The one allowed write: meta on the new order line item, never on a product.
+				$this->assertDoesNotMatchRegularExpression( '/->\s*(update|delete)_meta_data\s*\(/', $code );
+				$this->assertSame( 4, preg_match_all( '/->\s*add_meta_data\s*\(/', $code ) );
+				$this->assertSame( 4, preg_match_all( '/\$item->add_meta_data\(/', $code ), 'Order line meta may only be added to $item.' );
+				$code = (string) preg_replace( '/\$item->add_meta_data\(/', '', $code );
+			}
 			foreach ( self::FORBIDDEN as $pattern ) {
 				$this->assertDoesNotMatchRegularExpression( $pattern, $code, $file->getFilename() . ' matches ' . $pattern );
 			}

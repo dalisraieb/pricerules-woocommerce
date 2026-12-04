@@ -49,10 +49,35 @@ class FakeProduct {
 	}
 
 	/**
-	 * Like WC_Product::get_price(): the stored price passed through the price filter.
+	 * Active WooCommerce sale price ('' = not on sale). Set by tests.
+	 *
+	 * @var string
 	 */
-	public function get_price() {
+	public string $sale_price = '';
+
+	/**
+	 * Like WC_Product::get_price(): the stored price passed through the price filter ('view'),
+	 * or the stored price ('edit').
+	 *
+	 * @param string $context Context.
+	 */
+	public function get_price( $context = 'view' ) {
+		if ( 'edit' === $context ) {
+			return $this->price;
+		}
 		return apply_filters( 'woocommerce_product_get_price', $this->price, $this );
+	}
+
+	public function get_name(): string {
+		return 'Product ' . $this->sku;
+	}
+
+	public function is_on_sale( $context = 'view' ): bool {
+		return '' !== $this->sale_price;
+	}
+
+	public function get_sale_price( $context = 'view' ): string {
+		return $this->sale_price;
 	}
 
 	/**
