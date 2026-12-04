@@ -109,6 +109,76 @@ class SettingsPageTest extends TestCase {
 		$this->assertSame( 'If PriceRules is unavailable at checkout', $fields[ Settings::CHECKOUT_FALLBACK ]['title'] );
 	}
 
+	public function test_the_settings_link_to_pricerules_to_manage_rules(): void {
+		$section = $this->page->fields()[0];
+
+		$this->assertSame( 'title', $section['type'] );
+		$this->assertStringContainsString(
+			'<a href="https://pricerules.app" target="_blank" rel="noopener noreferrer">Manage rules in PriceRules</a>',
+			$section['desc']
+		);
+	}
+
+	public function test_the_connection_row_comes_right_after_the_api_key(): void {
+		$ids = array_column( $this->page->fields(), 'id' );
+
+		$this->assertSame( Settings::PREFIX . 'test_connection', $ids[ array_search( Settings::API_KEY, $ids, true ) + 1 ] );
+	}
+
+	public function test_the_test_connection_button_never_prints_the_key(): void {
+		Functions\when( 'admin_url' )->alias( fn( $path = '' ) => 'https://shop.test/wp-admin/' . $path );
+		Functions\when( 'wp_create_nonce' )->justReturn( 'nonce123' );
+		Functions\when( 'esc_attr_e' )->alias( fn( $text ) => print( $text ) );
+		Functions\when( 'esc_html_e' )->alias( fn( $text ) => print( $text ) );
+		Functions\when( 'wp_print_inline_script_tag' )->alias( fn( $js ) => print( '<script>' . $js . '</script>' ) );
+
+		ob_start();
+		$this->page->render_test_connection_field( array( 'title' => 'Connection' ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'type="button"', $html );
+		$this->assertStringContainsString( 'data-action="pricerules_wc_test_connection"', $html );
+		$this->assertStringContainsString( 'data-nonce="nonce123"', $html );
+		$this->assertStringContainsString( 'Test connection', $html );
+		$this->assertStringNotContainsString( self::API_KEY, $html );
+		$this->assertStringNotContainsString( substr( self::API_KEY, 8, 20 ), $html );
+	}
+
+	public function test_the_result_is_shown_as_text_not_html(): void {
+		Functions\when( 'wp_json_encode' )->alias( fn( $data ) => json_encode( $data ) );
+
+		$script = SettingsPage::test_connection_script( 'b', 'o' );
+
+		$this->assertStringContainsString( 'o.textContent=d.message', $script );
+		$this->assertStringNotContainsString( 'innerHTML', $script );
+	}
+
+	public function test_the_script_sends_the_typed_key_only_when_there_is_one_and_leaves_the_field_alone(): void {
+		Functions\when( 'wp_json_encode' )->alias( fn( $data ) => json_encode( $data ) );
+
+		$script = SettingsPage::test_connection_script( 'b', 'o' );
+
+		$this->assertStringContainsString( 'k=document.getElementById(b.dataset.keyField),v=k?k.value.replace(/\s+/g,""):""', $script );
+		$this->assertStringContainsString( 'if(v){f.append("api_key",v);}', $script );
+		$this->assertStringNotContainsString( 'k.value=', $script, 'The script never writes the field.' );
+		$this->assertStringNotContainsString( 'localStorage', $script );
+	}
+
+	public function test_the_button_points_at_the_api_key_field_and_explains_what_is_tested(): void {
+		Functions\when( 'admin_url' )->alias( fn( $path = '' ) => 'https://shop.test/wp-admin/' . $path );
+		Functions\when( 'wp_create_nonce' )->justReturn( 'nonce123' );
+		Functions\when( 'esc_attr_e' )->alias( fn( $text ) => print( $text ) );
+		Functions\when( 'esc_html_e' )->alias( fn( $text ) => print( $text ) );
+		Functions\when( 'wp_print_inline_script_tag' )->justReturn( null );
+
+		ob_start();
+		$this->page->render_test_connection_field( array( 'title' => 'Connection' ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'data-key-field="' . Settings::API_KEY . '"', $html );
+		$this->assertStringContainsString( 'Tests the key in the field above, or the saved key if the field is empty, without saving anything.', $html );
+	}
+
 	public function test_the_settings_no_longer_say_the_cart_uses_woocommerce_prices(): void {
 		$text = (string) json_encode( $this->page->fields() );
 

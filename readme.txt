@@ -23,11 +23,15 @@ PriceRules keeps your customer-specific prices (contract prices, group discounts
 
 * When an order is placed, prices are confirmed with PriceRules once more. If a price changed, the order stops and the customer sees the new price. If PriceRules can't answer, the order is blocked by default; a setting can use WooCommerce prices instead.
 * An active WooCommerce sale price lower than the PriceRules price is kept.
-* Order lines record the PriceRules price, WooCommerce's price, the reason and the time, visible to admins only.
+* Order lines record the PriceRules price, WooCommerce's price, the reason and the time, visible to admins only. The order screen shows a readable reason ("Contract price", "Customer group price", "Business price") next to the stored code.
+* "Test connection" on the settings tab checks the key you typed (without saving it), or the saved key, and the store currency in one request.
+* Admin warnings when the store's number of decimals or separators make prices look wrong (for example EUR with 3 decimals shows 16.65 as "16,650"), and when PriceRules base prices differ from WooCommerce regular prices.
+* Diagnostics: the last 100 API calls (time, status, duration, line count; no keys or customer data) and how many customers had no customer code.
+* Find the settings from the Plugins page ("Settings") or WooCommerce → PriceRules.
 
 = External service =
 
-This plugin sends requests to the PriceRules API (https://pricerules.app/api/v1) when a logged-in customer views a product page or the cart, or places an order. Each request contains your API key, the customer ID chosen in the settings (by default the WordPress user ID; the email address only if you choose it) and the product SKUs with quantities. Nothing is sent for guests. PriceRules terms: https://pricerules.app/terms. Privacy policy: https://pricerules.app/privacy
+This plugin sends requests to the PriceRules API (https://pricerules.app/api/v1) when a logged-in customer views a product page or the cart, or places an order. Each request contains your API key, the customer ID chosen in the settings (by default the WordPress user ID; the email address only if you choose it) and the product SKUs with quantities. Nothing is sent for guests. "Test connection" sends one request with your API key and a made-up SKU, without any customer ID. PriceRules terms: https://pricerules.app/terms. Privacy policy: https://pricerules.app/privacy
 
 == Installation ==
 
@@ -45,6 +49,10 @@ By default the WordPress user ID. You can use a customer code stored in a user m
 = What happens when the PriceRules API is down? =
 
 Customers see your normal WooCommerce prices. After a failure, the plugin stops asking PriceRules for a short time (up to a minute, or 5 minutes after the key is rejected), so an outage doesn't slow your pages.
+
+= How do I check my API key? =
+
+Click "Test connection" under the API key on WooCommerce → Settings → PriceRules. It tests the key typed in the field, without saving it, or the saved key if the field is empty; the result says which. If a typed key works, click Save changes to keep it. The test counts as one price resolution.
 
 = Does it work with other pricing plugins? =
 

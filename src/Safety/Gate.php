@@ -8,6 +8,7 @@
 namespace PriceRules\WooCommerce\Safety;
 
 use PriceRules\WooCommerce\Customer\CustomerResolver;
+use PriceRules\WooCommerce\Diagnostics\CustomerStats;
 use PriceRules\WooCommerce\Settings\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -31,16 +32,18 @@ class Gate {
 	/**
 	 * Constructor.
 	 *
-	 * @param Settings         $settings  Settings.
-	 * @param ConflictDetector $detector  Plugin detector.
-	 * @param CurrencyGuard    $currency  Currency check.
-	 * @param CustomerResolver $customers Customer mapping.
+	 * @param Settings           $settings  Settings.
+	 * @param ConflictDetector   $detector  Plugin detector.
+	 * @param CurrencyGuard      $currency  Currency check.
+	 * @param CustomerResolver   $customers Customer mapping.
+	 * @param CustomerStats|null $stats     Counts customers without a customer code.
 	 */
 	public function __construct(
 		private Settings $settings,
 		private ConflictDetector $detector,
 		private CurrencyGuard $currency,
-		private CustomerResolver $customers
+		private CustomerResolver $customers,
+		private ?CustomerStats $stats = null
 	) {}
 
 	/**
@@ -87,7 +90,12 @@ class Gate {
 		if ( $this->settings->is_test_mode() && ! current_user_can( 'manage_options' ) ) {
 			return '';
 		}
-		return $this->customers->customer_id( get_current_user_id() );
+		$user_id     = get_current_user_id();
+		$customer_id = $this->customers->customer_id( $user_id );
+		if ( '' === $customer_id ) {
+			$this->stats?->no_mapping( $user_id );
+		}
+		return $customer_id;
 	}
 
 	/**

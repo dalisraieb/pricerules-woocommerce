@@ -95,7 +95,33 @@ class OrderLineMeta {
 		if ( in_array( $key, array( self::PRICE, self::WC_PRICE ), true ) && is_numeric( $meta->value ) && function_exists( 'wc_price' ) ) {
 			return wc_price( (float) $meta->value );
 		}
+		if ( self::REASON === $key && is_scalar( $meta->value ) && '' !== (string) $meta->value ) {
+			// The readable label first, the stored value (match_reason and rule name) unchanged beside it.
+			$raw = (string) $meta->value;
+			return esc_html( self::reason_label( $raw ) ) . ' <code>' . esc_html( $raw ) . '</code>';
+		}
 		return $display_value;
+	}
+
+	/**
+	 * A readable label for the stored reason ("MOST_SPECIFIC_RULE (Rule name)"), for shop staff.
+	 *
+	 * @param string $reason Stored reason: the match_reason, optionally followed by the rule name.
+	 */
+	public static function reason_label( string $reason ): string {
+		$code = strtok( trim( $reason ), ' ' );
+		switch ( $code ) {
+			case 'MOST_SPECIFIC_RULE':
+			case 'CUSTOMER_PRODUCT_GROUP_RULE':
+			case 'CUSTOMER_LEVEL_RULE':
+				return __( 'Contract price', 'pricerules-woocommerce' );
+			case 'CUSTOMER_GROUP_SKU_RULE':
+			case 'CUSTOMER_GROUP_PRODUCT_GROUP_RULE':
+			case 'CUSTOMER_GROUP_RULE':
+				return __( 'Customer group price', 'pricerules-woocommerce' );
+			default:
+				return __( 'Business price', 'pricerules-woocommerce' );
+		}
 	}
 
 	/**

@@ -7,6 +7,8 @@
 
 namespace PriceRules\WooCommerce\Api;
 
+use PriceRules\WooCommerce\Diagnostics\ApiLog;
+use PriceRules\WooCommerce\Diagnostics\CustomerStats;
 use PriceRules\WooCommerce\Logger;
 
 defined( 'ABSPATH' ) || exit;
@@ -46,20 +48,34 @@ class Client {
 	public const BACKOFF_TRANSIENT    = 'pricerules_wc_backoff_';
 	public const AUTH_ERROR_TRANSIENT = 'pricerules_wc_auth_error';
 
+	/** Connection test results. */
+	public const TEST_OK          = 'ok';
+	public const TEST_REJECTED    = 'rejected';
+	public const TEST_UNREACHABLE = 'unreachable';
+	public const TEST_LIMITED     = 'limited';
+	public const TEST_ERROR       = 'error';
+
+	/** The SKU the connection test asks for (any SKU works; unknown ones are answered PRODUCT_NOT_FOUND). */
+	public const TEST_SKU = 'pricerules-connection-test';
+
 	/** The match_reason values that never change the WooCommerce price. */
 	private const NO_PRICE_REASONS = array( 'NO_RULE', 'RULE_EXCEEDS_BASE_PRICE', 'PRODUCT_NOT_FOUND' );
 
 	/**
 	 * Constructor.
 	 *
-	 * @param string $api_key  The API key.
-	 * @param Logger $logger   Logger.
-	 * @param string $base_url API base URL.
+	 * @param string             $api_key  The API key.
+	 * @param Logger             $logger   Logger.
+	 * @param string             $base_url API base URL.
+	 * @param ApiLog|null        $api_log  Log of recent calls (settings page).
+	 * @param CustomerStats|null $stats    Counts unknown customer codes.
 	 */
 	public function __construct(
 		private string $api_key,
 		private Logger $logger,
-		private string $base_url = self::DEFAULT_BASE_URL
+		private string $base_url = self::DEFAULT_BASE_URL,
+		private ?ApiLog $api_log = null,
+		private ?CustomerStats $stats = null
 	) {
 		$this->logger->redact( $api_key );
 	}
@@ -77,6 +93,7 @@ class Client {
 		}
 		if ( count( $products ) > self::MAX_PRODUCTS ) {
 			$this->logger->warning( 'Too many SKUs for one request; WooCommerce prices kept.', array( 'skus' => count( $products ) ) );
+			$this->api_log?->record( ApiLog::KIND_RESOLVE, 0, 0, count( $products ), 'TOO_MANY_SKUS' );
 			return null;
 		}
 		if ( $this->in_backoff() ) {
@@ -91,6 +108,132 @@ class Client {
 			);
 		}
 
+		list( $response, $duration_ms ) = $this->post(
+			array(
+				'customer_id' => $customer_id,
+				'products'    => $lines,
+				'mode'        => 'business',
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			$this->logger->error(
+				'PriceRules API unreachable or timed out; WooCommerce prices kept.',
+				array( 'error' => $response->get_error_code() . ': ' . $response->get_error_message() )
+			);
+			$this->api_log?->record( ApiLog::KIND_RESOLVE, 0, $duration_ms, count( $lines ), self::transport_error_code( $response ) );
+			$this->start_backoff( self::ERROR_BACKOFF );
+			return null;
+		}
+
+		$status     = (int) wp_remote_retrieve_response_code( $response );
+		$body       = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		$request_id = (string) wp_remote_retrieve_header( $response, 'x-request-id' );
+
+		if ( 200 !== $status ) {
+			$this->api_log?->record( ApiLog::KIND_RESOLVE, $status, $duration_ms, count( $lines ), self::error_code( is_array( $body ) ? $body : null ), $request_id );
+			$this->handle_error_status( $status, $response, is_array( $body ) ? $body : null );
+			return null;
+		}
+
+		$quotes = $this->parse( $body, $lines, $customer_id );
+		if ( null === $quotes ) {
+			$this->api_log?->record( ApiLog::KIND_RESOLVE, $status, $duration_ms, count( $lines ), 'UNEXPECTED_RESPONSE', $request_id );
+			$this->logger->error(
+				'Unexpected response from the PriceRules API; WooCommerce prices kept.',
+				array( 'request_id' => $request_id )
+			);
+			return null;
+		}
+
+		$this->api_log?->record( ApiLog::KIND_RESOLVE, $status, $duration_ms, count( $lines ), ApiLog::RESULT_OK, $request_id );
+		return $quotes;
+	}
+
+	/**
+	 * Check the key with one real request (anonymous, one unknown SKU: it counts as one resolution).
+	 *
+	 * Ignores any pause after an error. For the saved key ($saved_key true), a success ends that
+	 * pause and the 401 notice, and a 401 sets the notice. For any other key (one typed but not
+	 * saved) nothing is stored: neither the pause, the notice, nor anything derived from the key.
+	 * The result never contains the key.
+	 *
+	 * @param bool $saved_key Whether this client holds the saved key.
+	 * @return array{status: string, http: int, code: string, remaining: int|null}
+	 */
+	public function test_connection( bool $saved_key = true ): array {
+		$result = array(
+			'status'    => self::TEST_ERROR,
+			'http'      => 0,
+			'code'      => '',
+			'remaining' => null,
+		);
+		if ( '' === $this->api_key ) {
+			$result['code'] = 'NO_API_KEY';
+			return $result;
+		}
+
+		list( $response, $duration_ms ) = $this->post(
+			array(
+				'products' => array(
+					array(
+						'sku'      => self::TEST_SKU,
+						'quantity' => 1,
+					),
+				),
+				'mode'     => 'business',
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			$result['status'] = self::TEST_UNREACHABLE;
+			$result['code']   = self::transport_error_code( $response );
+			$this->api_log?->record( ApiLog::KIND_TEST, 0, $duration_ms, 1, $result['code'] );
+			return $result;
+		}
+
+		$status         = (int) wp_remote_retrieve_response_code( $response );
+		$body           = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		$body           = is_array( $body ) ? $body : null;
+		$result['http'] = $status;
+		$result['code'] = 200 === $status ? ApiLog::RESULT_OK : self::error_code( $body );
+
+		if ( 200 === $status && null !== $body && true === ( $body['success'] ?? null ) ) {
+			$result['status'] = self::TEST_OK;
+			$remaining        = $body['billing']['remaining'] ?? null;
+			if ( is_int( $remaining ) ) {
+				$result['remaining'] = $remaining;
+			}
+			if ( $saved_key ) {
+				delete_transient( self::AUTH_ERROR_TRANSIENT );
+				delete_transient( $this->backoff_key() );
+			}
+		} elseif ( 401 === $status ) {
+			$result['status'] = self::TEST_REJECTED;
+			if ( $saved_key ) {
+				set_transient( self::AUTH_ERROR_TRANSIENT, time(), DAY_IN_SECONDS );
+			}
+		} elseif ( 429 === $status ) {
+			// The key is checked before the limits, so it is valid.
+			$result['status'] = self::TEST_LIMITED;
+		} elseif ( 0 === $status || $status >= 500 ) {
+			$result['status'] = self::TEST_UNREACHABLE;
+		} elseif ( 200 === $status ) {
+			$result['code'] = 'UNEXPECTED_RESPONSE';
+		}
+
+		$this->api_log?->record( ApiLog::KIND_TEST, $status, $duration_ms, 1, $result['code'], (string) wp_remote_retrieve_header( $response, 'x-request-id' ) );
+		return $result;
+	}
+
+	/**
+	 * POST a body to /pricing/resolve within the time budget.
+	 *
+	 * @param array<string, mixed> $body Request body.
+	 * @return array{0: array<string, mixed>|\WP_Error, 1: int} The response and the duration in milliseconds.
+	 */
+	private function post( array $body ): array {
+		$started  = microtime( true );
 		$response = wp_remote_post(
 			$this->base_url . '/pricing/resolve',
 			array(
@@ -104,53 +247,44 @@ class Client {
 					'Content-Type'  => 'application/json',
 					'Accept'        => 'application/json',
 				),
-				'body'                => wp_json_encode(
-					array(
-						'customer_id' => $customer_id,
-						'products'    => $lines,
-						'mode'        => 'business',
-					)
-				),
+				'body'                => wp_json_encode( $body ),
 			)
 		);
+		return array( $response, (int) round( ( microtime( true ) - $started ) * 1000 ) );
+	}
 
-		if ( is_wp_error( $response ) ) {
-			$this->logger->error(
-				'PriceRules API unreachable or timed out; WooCommerce prices kept.',
-				array( 'error' => $response->get_error_code() . ': ' . $response->get_error_message() )
-			);
-			$this->start_backoff( self::ERROR_BACKOFF );
-			return null;
+	/**
+	 * The API's error code from an error body, or UNKNOWN.
+	 *
+	 * @param array<string, mixed>|null $body Decoded body.
+	 */
+	private static function error_code( ?array $body ): string {
+		return is_array( $body ) && is_array( $body['error'] ?? null ) && is_string( $body['error']['code'] ?? null ) ? $body['error']['code'] : 'UNKNOWN';
+	}
+
+	/**
+	 * A short code for a failed request: "timeout", or the WP_Error code (never its message, which may hold a URL).
+	 *
+	 * @param \WP_Error $error Error.
+	 */
+	private static function transport_error_code( $error ): string {
+		$message = strtolower( (string) $error->get_error_message() );
+		if ( str_contains( $message, 'timed out' ) || str_contains( $message, 'curl error 28' ) ) {
+			return 'timeout';
 		}
-
-		$status = (int) wp_remote_retrieve_response_code( $response );
-		$body   = json_decode( (string) wp_remote_retrieve_body( $response ), true );
-
-		if ( 200 !== $status ) {
-			$this->handle_error_status( $status, $response, is_array( $body ) ? $body : null );
-			return null;
-		}
-
-		$quotes = $this->parse( $body, $lines );
-		if ( null === $quotes ) {
-			$this->logger->error(
-				'Unexpected response from the PriceRules API; WooCommerce prices kept.',
-				array( 'request_id' => (string) wp_remote_retrieve_header( $response, 'x-request-id' ) )
-			);
-			return null;
-		}
-
-		return $quotes;
+		$code = $error->get_error_code();
+		return is_string( $code ) && '' !== $code ? $code : 'connection_error';
 	}
 
 	/**
 	 * Turn a 200 body into quotes, or null when it doesn't match the contract.
 	 *
-	 * @param mixed                                         $body  Decoded JSON.
-	 * @param array<int, array{sku: string, quantity: int}> $lines The request's lines.
+	 * @param mixed                                         $body        Decoded JSON.
+	 * @param array<int, array{sku: string, quantity: int}> $lines       The request's lines.
+	 * @param string                                        $customer_id The customer_id sent.
 	 * @return array<string, PriceQuote>|null
 	 */
-	private function parse( $body, array $lines ): ?array {
+	private function parse( $body, array $lines, string $customer_id ): ?array {
 		if ( ! is_array( $body ) || true !== ( $body['success'] ?? null ) || ! isset( $body['data'] ) || ! is_array( $body['data'] ) ) {
 			return null;
 		}
@@ -170,9 +304,11 @@ class Client {
 				return null;
 			}
 
+			$base = self::price_or_null( $item['base_price'] ?? null );
+
 			if ( ! $found ) {
 				// Unknown customer: the API priced it as anonymous. Keep WooCommerce's price.
-				$quotes[ $line['sku'] ] = new PriceQuote( null, 'CUSTOMER_NOT_FOUND' );
+				$quotes[ $line['sku'] ] = new PriceQuote( null, 'CUSTOMER_NOT_FOUND', null, $base );
 				continue;
 			}
 
@@ -181,7 +317,7 @@ class Client {
 			$final  = $item['final_price'] ?? null;
 
 			if ( in_array( $reason, self::NO_PRICE_REASONS, true ) || ! is_array( $rule ) ) {
-				$quotes[ $line['sku'] ] = new PriceQuote( null, $reason );
+				$quotes[ $line['sku'] ] = new PriceQuote( null, $reason, null, $base );
 				continue;
 			}
 
@@ -195,12 +331,14 @@ class Client {
 			$quotes[ $line['sku'] ] = new PriceQuote(
 				self::format_price( (float) $final ),
 				$reason,
-				is_string( $rule['name'] ?? null ) ? $rule['name'] : null
+				is_string( $rule['name'] ?? null ) ? $rule['name'] : null,
+				$base
 			);
 		}
 
 		if ( ! $found ) {
 			$this->logger->info( 'Customer not found in PriceRules; WooCommerce prices kept.', array( 'customer_id' => $this->describe_customer( $data ) ) );
+			$this->stats?->not_found( $customer_id );
 		}
 
 		return $quotes;
@@ -214,7 +352,7 @@ class Client {
 	 * @param array<string, mixed>|null $body     Decoded error body, if JSON.
 	 */
 	private function handle_error_status( int $status, array $response, ?array $body ): void {
-		$code        = is_array( $body ) && is_array( $body['error'] ?? null ) && is_string( $body['error']['code'] ?? null ) ? $body['error']['code'] : 'UNKNOWN';
+		$code        = self::error_code( $body );
 		$retry_after = wp_remote_retrieve_header( $response, 'retry-after' );
 		$retry_after = is_numeric( $retry_after ) ? (int) $retry_after : 0;
 
@@ -277,6 +415,18 @@ class Client {
 	private function describe_customer( array $data ): string {
 		$customer = $data['customer'] ?? null;
 		return is_array( $customer ) && is_string( $customer['id'] ?? null ) ? $customer['id'] : '';
+	}
+
+	/**
+	 * A finite, non-negative number from the API as a price string, or null.
+	 *
+	 * @param mixed $value Value.
+	 */
+	private static function price_or_null( $value ): ?string {
+		if ( ( ! is_int( $value ) && ! is_float( $value ) ) || ! is_finite( (float) $value ) || $value < 0 ) {
+			return null;
+		}
+		return self::format_price( (float) $value );
 	}
 
 	/**

@@ -112,6 +112,8 @@ abstract class TestCase extends PHPUnitTestCase {
 	}
 
 	protected function tearDown(): void {
+		// Hook and function expectations (expectAdded, expect()->once()) are assertions too.
+		$this->addToAssertionCount( \Mockery::getContainer()->mockery_getExpectationCount() );
 		Monkey\tearDown();
 		parent::tearDown();
 	}

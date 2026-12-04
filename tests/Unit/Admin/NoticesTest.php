@@ -11,9 +11,11 @@ use Brain\Monkey\Functions;
 use PriceRules\WooCommerce\Admin\Notices;
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Customer\CustomerResolver;
+use PriceRules\WooCommerce\Diagnostics\BasePriceMonitor;
 use PriceRules\WooCommerce\Safety\ConflictDetector;
 use PriceRules\WooCommerce\Safety\CurrencyGuard;
 use PriceRules\WooCommerce\Safety\Gate;
+use PriceRules\WooCommerce\Safety\PriceFormatCheck;
 use PriceRules\WooCommerce\Settings\Settings;
 use PriceRules\WooCommerce\Tests\TestCase;
 
@@ -27,10 +29,88 @@ class NoticesTest extends TestCase {
 		Functions\when( 'admin_url' )->alias( fn( $path ) => 'https://shop.test/wp-admin/' . $path );
 	}
 
-	private function notices(): Notices {
+	protected function tearDown(): void {
+		$_GET = array();
+		parent::tearDown();
+	}
+
+	private function notices( ?BasePriceMonitor $base_prices = null ): Notices {
 		$settings = new Settings();
 		$detector = new ConflictDetector();
-		return new Notices( $settings, new Gate( $settings, $detector, new CurrencyGuard( $settings, $detector ), new CustomerResolver( $settings ) ) );
+		return new Notices(
+			$settings,
+			new Gate( $settings, $detector, new CurrencyGuard( $settings, $detector ), new CustomerResolver( $settings ) ),
+			new PriceFormatCheck( $settings ),
+			$base_prices
+		);
+	}
+
+	private function render( ?BasePriceMonitor $base_prices = null ): string {
+		ob_start();
+		$this->notices( $base_prices )->render();
+		return (string) ob_get_clean();
+	}
+
+	private function on_settings_tab(): void {
+		$_GET = array(
+			'page' => 'wc-settings',
+			'tab'  => 'pricerules',
+		);
+		Functions\when( 'sanitize_key' )->alias( fn( $key ) => strtolower( (string) $key ) );
+		Functions\when( 'wp_unslash' )->returnArg();
+	}
+
+	private function base_prices_with_one_mismatch(): BasePriceMonitor {
+		$this->transients[ BasePriceMonitor::TRANSIENT ] = array(
+			array(
+				10 => array(
+					'product_id'    => 10,
+					'edit_id'       => 10,
+					'name'          => 'Bolt <b>10</b>',
+					'sku'           => 'BOLT-10',
+					'base_price'    => '10',
+					'regular_price' => '12',
+					'time'          => time(),
+				),
+			),
+			60,
+		);
+		return new BasePriceMonitor();
+	}
+
+	public function test_three_decimals_for_eur_is_warned_about_in_plain_text(): void {
+		$this->options['woocommerce_price_num_decimals'] = '3';
+		$this->options['woocommerce_price_decimal_sep']  = ',';
+		$this->options['woocommerce_price_thousand_sep'] = '.';
+
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'PriceRules prices may look wrong in this store.', $html );
+		$this->assertStringContainsString( '16,650', $html );
+		$this->assertStringNotContainsString( 'PriceRules prices are not being applied', $html );
+	}
+
+	public function test_format_warnings_wait_until_the_plugin_is_on_except_on_its_tab(): void {
+		$this->options[ Settings::ENABLED ]               = 'no';
+		$this->options['woocommerce_price_num_decimals'] = '3';
+		$this->assertSame( array(), $this->notices()->format_messages() );
+
+		$this->on_settings_tab();
+		$this->assertCount( 1, $this->notices()->format_messages() );
+	}
+
+	public function test_base_price_differences_are_listed_on_the_settings_tab(): void {
+		$this->on_settings_tab();
+
+		$html = $this->render( $this->base_prices_with_one_mismatch() );
+
+		$this->assertStringContainsString( 'Base prices in PriceRules differ from WooCommerce regular prices.', $html );
+		$this->assertStringContainsString( 'Bolt &lt;b&gt;10&lt;/b&gt; (SKU BOLT-10): PriceRules base price 10, WooCommerce regular price 12', $html );
+		$this->assertStringContainsString( 'href="https://shop.test/wp-admin/post.php?post=10&action=edit"', $html );
+	}
+
+	public function test_base_price_differences_are_not_shown_on_other_screens(): void {
+		$this->assertStringNotContainsString( 'Base prices', $this->render( $this->base_prices_with_one_mismatch() ) );
 	}
 
 	public function test_no_warning_when_all_is_well(): void {
