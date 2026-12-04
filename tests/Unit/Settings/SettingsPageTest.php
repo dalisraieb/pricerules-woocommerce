@@ -27,6 +27,15 @@ class SettingsPageTest extends TestCase {
 				'USD' => 'US dollar',
 			)
 		);
+		// No roles besides Customer (a test below adds some).
+		Functions\when( 'wp_roles' )->justReturn(
+			new class() {
+				public function get_names(): array {
+					return array( 'customer' => 'Customer' );
+				}
+			}
+		);
+		Functions\when( 'translate_user_role' )->returnArg();
 		$_POST = array();
 	}
 
@@ -185,5 +194,44 @@ class SettingsPageTest extends TestCase {
 		$this->assertStringNotContainsString( 'cart still uses WooCommerce prices', $text );
 		$this->assertStringNotContainsString( 'once cart pricing is available', $text );
 		$this->assertStringContainsString( 'in the cart and at checkout', $text );
+	}
+
+	public function test_export_settings_have_safe_defaults(): void {
+		$settings = new Settings();
+
+		$this->assertSame( Settings::EXPORT_GROUP_NONE, $settings->export_group_source() );
+		$this->assertSame( array( 'customer' ), $settings->export_roles() );
+
+		$this->options[ Settings::EXPORT_ROLES ]        = array( 'wholesale', '', 'customer', 'wholesale' );
+		$this->options[ Settings::EXPORT_GROUP_SOURCE ] = 'categories';
+		$this->assertSame( array( 'customer', 'wholesale' ), $settings->export_roles() );
+		$this->assertSame( Settings::EXPORT_GROUP_NONE, $settings->export_group_source() );
+	}
+
+	public function test_export_fields_offer_every_role_but_customer(): void {
+		Functions\when( 'wp_roles' )->justReturn(
+			new class() {
+				public function get_names(): array {
+					return array(
+						'administrator' => 'Administrator',
+						'customer'      => 'Customer',
+						'wholesale'     => 'Wholesale buyer',
+					);
+				}
+			}
+		);
+
+		$fields = array_column( $this->page->fields(), null, 'id' );
+
+		$this->assertSame(
+			array(
+				'administrator' => 'Administrator',
+				'wholesale'     => 'Wholesale buyer',
+			),
+			$fields[ Settings::EXPORT_ROLES ]['options']
+		);
+		$this->assertSame( Settings::EXPORT_GROUP_NONE, $fields[ Settings::EXPORT_GROUP_SOURCE ]['default'] );
+		$this->assertSame( array( 'wholesale' ), $this->page->sanitize_roles( array( 'wholesale', 'customer', 'made_up', array() ) ) );
+		$this->assertSame( array(), $this->page->sanitize_roles( 'wholesale' ) );
 	}
 }

@@ -27,6 +27,23 @@ class Settings {
 	public const PRICERULES_WINS    = self::PREFIX . 'pricerules_wins';
 	public const CHECKOUT_FALLBACK  = self::PREFIX . 'checkout_unavailable';
 
+	/** Export: where the customers.csv "group" column comes from. */
+	public const EXPORT_GROUP_SOURCE = self::PREFIX . 'export_group_source';
+	/** Export: the user meta key for the group (EXPORT_GROUP_META). */
+	public const EXPORT_GROUP_META_KEY = self::PREFIX . 'export_group_meta_key';
+	/** Export: roles exported as customers besides "customer". */
+	public const EXPORT_ROLES = self::PREFIX . 'export_roles';
+
+	/** Customers.csv group: blank (default; PriceRules keeps the current group). */
+	public const EXPORT_GROUP_NONE = 'none';
+	/** Customers.csv group: the user's WooCommerce/WordPress role. */
+	public const EXPORT_GROUP_ROLE = 'role';
+	/** Customers.csv group: a user meta field. */
+	public const EXPORT_GROUP_META = 'user_meta';
+
+	/** The role always exported. */
+	public const CUSTOMER_ROLE = 'customer';
+
 	/** If PriceRules is unavailable at checkout: stop the order (default). */
 	public const CHECKOUT_BLOCK = 'block';
 	/** If PriceRules is unavailable at checkout: charge WooCommerce prices. */
@@ -118,6 +135,33 @@ class Settings {
 		return self::CHECKOUT_USE_WOOCOMMERCE === get_option( self::CHECKOUT_FALLBACK, self::CHECKOUT_BLOCK )
 			? self::CHECKOUT_USE_WOOCOMMERCE
 			: self::CHECKOUT_BLOCK;
+	}
+
+	/**
+	 * Where the customers.csv "group" column comes from (default: none, left blank).
+	 */
+	public function export_group_source(): string {
+		$source = get_option( self::EXPORT_GROUP_SOURCE, self::EXPORT_GROUP_NONE );
+		return in_array( $source, array( self::EXPORT_GROUP_ROLE, self::EXPORT_GROUP_META ), true ) ? $source : self::EXPORT_GROUP_NONE;
+	}
+
+	/**
+	 * The user meta key holding the customer's group (EXPORT_GROUP_META), or ''.
+	 */
+	public function export_group_meta_key(): string {
+		$key = get_option( self::EXPORT_GROUP_META_KEY, '' );
+		return is_string( $key ) ? trim( $key ) : '';
+	}
+
+	/**
+	 * Roles exported as customers: "customer" plus the roles the owner selected.
+	 *
+	 * @return string[]
+	 */
+	public function export_roles(): array {
+		$roles = get_option( self::EXPORT_ROLES, array() );
+		$roles = is_array( $roles ) ? array_filter( array_map( 'strval', $roles ), static fn( $role ) => '' !== trim( $role ) ) : array();
+		return array_values( array_unique( array_merge( array( self::CUSTOMER_ROLE ), array_map( 'trim', $roles ) ) ) );
 	}
 
 	/**

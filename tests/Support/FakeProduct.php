@@ -90,8 +90,37 @@ class FakeProduct {
 		return $this->parent_id;
 	}
 
-	public function get_name(): string {
-		return 'Product ' . $this->sku;
+	/**
+	 * Name (null = "Product <sku>"). Set by tests.
+	 *
+	 * @var string|null
+	 */
+	public ?string $name = null;
+
+	/**
+	 * Product type. Set by tests.
+	 *
+	 * @var string
+	 */
+	public string $type = 'simple';
+
+	/**
+	 * Category term IDs. Set by tests.
+	 *
+	 * @var int[]
+	 */
+	public array $category_ids = array();
+
+	public function get_name( $context = 'view' ): string {
+		return $this->name ?? 'Product ' . $this->sku;
+	}
+
+	public function is_type( $type ): bool {
+		return in_array( $this->type, (array) $type, true );
+	}
+
+	public function get_category_ids( $context = 'view' ): array {
+		return $this->category_ids;
 	}
 
 	public function is_on_sale( $context = 'view' ): bool {

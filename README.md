@@ -82,6 +82,70 @@ until you have checked your prices as an administrator.
   nothing counted. A product leaves the list when it is seen matching, or when its regular price
   now matches. At most 50 products are kept.
 
+## Getting your catalogue into PriceRules
+
+PriceRules prices by SKU and customer code, so it needs your products and customers first. The
+plugin exports both in PriceRules' import format
+([import docs](https://pricerules.app/docs/imports)).
+
+1. **Export.** On WooCommerce → Settings → PriceRules, under *Export for PriceRules*, choose
+   which roles to export besides Customer and what fills the customers' `group` column (blank by
+   default), then click *Save changes*. Click *Check what will be exported*: you see how many
+   products and customers will be exported and how many are skipped, and why. Then download
+   `products.csv` and `customers.csv`, plus the skipped-rows report for any file that has one.
+2. **Upload.** In PriceRules, open the **Import** page and upload `products.csv` first, then
+   `customers.csv`. Wait for each to show *Completed*.
+3. **Then pricing rules.** Pricing rules refer to SKUs and customer codes, so import or create
+   them only after products and customers exist.
+
+Read before importing:
+
+- **One bad row rejects the whole file.** The export leaves out rows that would break the import
+  and lists them in the skipped-rows report: products without a SKU or regular price, regular
+  prices that aren't a plain number (for example `12,50` stored by another import), below 0 or
+  with more than 8 digits before the point, repeated SKUs or customer codes (ignoring case: the
+  first is exported), customers without a customer code or a name, and groups with a comma or
+  more than 80 characters. Fix them in WooCommerce and export again if you need them.
+- **Plan limits.** The Free plan allows 250 products, 25 customers and 5 groups. An import that
+  would take you over your plan's limit is rejected whole (updates of existing records don't
+  count).
+- **SKUs that differ only in case** from a product already in PriceRules (`abc-1` vs `ABC-1`)
+  make PriceRules reject the file. The export can't see your workspace, so check this if an
+  import fails.
+- **Prices entered with tax.** `base_price` is the regular price as entered in WooCommerce. If
+  "Prices entered with tax" is on, it includes tax; PriceRules never adds or removes tax. The
+  export warns about this, and when the store and workspace currencies differ (prices are not
+  converted).
+- **Email as the customer code.** If "Customer ID" is set to the email address, `customers.csv`
+  contains your customers' emails. The export warns about this; keep the file private and
+  delete it after the import.
+
+What is in the files:
+
+| File | Columns | Rows |
+| --- | --- | --- |
+| `products.csv` | `sku,name,base_price,category,group` | Each published simple product and each enabled variation of a published variable product (its own SKU; the variable parent is never a row). `base_price` is the regular price, never the sale price, written as a plain number with `.` as the decimal point whatever the store's display settings (more than 4 decimals are rounded). `name` is the product name, or the SKU when blank. `category` is the first category name (a variation uses its parent's). `group` is always blank, so PriceRules keeps each product's group: groups are never made from categories. |
+| `customers.csv` | `code,name,country,group` | Each user with the Customer role or a role you selected. `code` is exactly what the plugin sends at checkout (the "Customer ID" setting, including the `pricerules_wc_customer_id` filter). `name` is the billing company, else the display name. `country` is the billing country (ISO code). `group` is blank, or the user's role, or a user meta field. Nothing else: no address, phone, email (unless it is the code) or order history. |
+
+How it behaves:
+
+- **Admin only and read-only.** The check and the downloads need `manage_woocommerce` and a
+  nonce. Nothing in the store is changed (a test scans the export code for writes).
+- **Never saved on the server.** Files are streamed in the download response and never written
+  to disk. The check keeps only counts and short hashes of SKUs and codes (to find repeats) in a
+  transient for the current user, removed when the check ends (or after an hour).
+- **Large stores.** Products are read 100 and users 200 at a time; WordPress's in-memory object
+  cache is emptied after each batch, and each batch is sent as soon as it is ready. The check
+  runs in AJAX steps of about 8 seconds, and the download lifts PHP's time limit.
+- **SKUs and codes are never changed.** A SKU or customer code that starts with `=`, `+`, `@`,
+  a tab or a line break could run as a formula in a spreadsheet, so that row is skipped and
+  reported. A leading `-` is allowed: SKUs such as `-10-BLUE` exist.
+- **Names, categories and groups** that start with `=`, `+`, `-`, `@`, a tab or a line break get
+  one space in front. Spreadsheets then show them as text, and PriceRules trims spaces around
+  values, so the imported value is unchanged.
+- **Format:** UTF-8 with a byte-order mark, comma delimiter, CRLF line ends, double quotes only
+  around values containing a comma, quote or line break (a quote inside is doubled).
+
 ## Settings
 
 WooCommerce → Settings → PriceRules:
@@ -98,6 +162,8 @@ WooCommerce → Settings → PriceRules:
 | Pricing reason | off | Shows a label such as "Your contract price" under PriceRules-priced cart lines. |
 | If PriceRules is unavailable at checkout | Block checkout | Or "Use WooCommerce prices". |
 | PriceRules wins | off | Apply prices even with another pricing plugin active. |
+| Also export these roles | – | Roles exported to `customers.csv` besides Customer. |
+| Customer group | Leave blank | Or the user's role, or a user meta field (Group meta key). |
 
 Filters: `pricerules_wc_customer_id`, `pricerules_wc_api_base_url`,
 `pricerules_wc_conflicting_pricing_plugins`, `pricerules_wc_currency_switcher_plugins`,
@@ -135,7 +201,8 @@ Layout:
 | `src/Diagnostics/` | `ApiLog` (last 100 calls), `CustomerStats` (unmapped and unknown customers), `BasePriceMonitor` |
 | `src/Settings/` | Options and the settings tab |
 | `src/Customer/` | WordPress user → PriceRules `customer_id` |
-| `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel` |
+| `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel`, `ExportScreen` (export box, check, downloads) |
+| `src/Export/` | `ProductExport`, `CustomerExport` (rows and skips, in batches), `Exporter` (stream and count), `Run` (repeats, counts), `BasePrice`, `Csv` |
 | `src/Http/PageCache.php` | `DONOTCACHEPAGE` + `nocache_headers()` |
 | `tests/Unit/` | One test file per safety rule |
 
@@ -156,7 +223,6 @@ Layout:
 ## Next steps
 
 1. Circuit breaker state on the diagnostics panel (the call log is done).
-2. An "Export for PriceRules" button: products (SKU, price) and customers in PriceRules' import format.
-3. Docker end-to-end tests: WordPress + WooCommerce + a mock PriceRules API (timeouts, 503, 429),
+2. Docker end-to-end tests: WordPress + WooCommerce + a mock PriceRules API (timeouts, 503, 429),
    classic and block checkout.
-4. Shop and category pages, and the AJAX variation endpoint.
+3. Shop and category pages, and the AJAX variation endpoint.
