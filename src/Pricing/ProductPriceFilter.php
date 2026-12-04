@@ -8,6 +8,7 @@
 namespace PriceRules\WooCommerce\Pricing;
 
 use PriceRules\WooCommerce\Cart\CartPricing;
+use PriceRules\WooCommerce\Diagnostics\BasePriceMonitor;
 use PriceRules\WooCommerce\Http\PageCache;
 use PriceRules\WooCommerce\Safety\Gate;
 
@@ -65,18 +66,20 @@ class ProductPriceFilter {
 	/**
 	 * Constructor.
 	 *
-	 * @param Gate                $gate       All conditions.
-	 * @param PriceProvider       $provider   Prices.
-	 * @param PageCache           $page_cache Page cache control.
-	 * @param CartPricing|null    $cart       Cart pricing (its product objects are left to it).
-	 * @param SalePriceGuard|null $sale       Keeps a lower WooCommerce sale price.
+	 * @param Gate                  $gate       All conditions.
+	 * @param PriceProvider         $provider   Prices.
+	 * @param PageCache             $page_cache Page cache control.
+	 * @param CartPricing|null      $cart       Cart pricing (its product objects are left to it).
+	 * @param SalePriceGuard|null   $sale       Keeps a lower WooCommerce sale price.
+	 * @param BasePriceMonitor|null $base_prices Compares PriceRules base prices with regular prices.
 	 */
 	public function __construct(
 		private Gate $gate,
 		private PriceProvider $provider,
 		private PageCache $page_cache,
 		private ?CartPricing $cart = null,
-		private ?SalePriceGuard $sale = null
+		private ?SalePriceGuard $sale = null,
+		private ?BasePriceMonitor $base_prices = null
 	) {}
 
 	/**
@@ -120,10 +123,13 @@ class ProductPriceFilter {
 		}
 
 		foreach ( $this->provider->quotes( $customer_id, $skus, self::QUANTITY ) as $product_id => $quote ) {
+			$priced = $this->products[ $product_id ] ?? null;
+			if ( null !== $this->base_prices && null !== $priced ) {
+				$this->base_prices->observe( $priced, $quote );
+			}
 			if ( ! $quote->has_price() ) {
 				continue;
 			}
-			$priced = $this->products[ $product_id ] ?? null;
 			if ( null !== $this->sale && null !== $priced && $this->sale->sale_is_lower( $priced, (string) $quote->price ) ) {
 				continue;
 			}

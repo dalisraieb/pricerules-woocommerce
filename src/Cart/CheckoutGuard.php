@@ -25,8 +25,12 @@ defined( 'ABSPATH' ) || exit;
  *
  * Classic checkout: woocommerce_checkout_process marks the request, the check runs on
  * woocommerce_after_checkout_validation. Block checkout (Store API): the POST /checkout request is
- * marked before its callback, the check runs on woocommerce_store_api_checkout_update_order_meta,
- * which fires before payment, and a RouteException stops the order.
+ * marked before its callback and the check runs while the Store API validates the cart
+ * (woocommerce_store_api_cart_errors), right after the cart is totalled. That is before WooCommerce
+ * compares the total the customer confirmed with the recalculated one (recent WooCommerce, e.g. 11.3), which
+ * would otherwise stop the order first with "The order total changed from X to Y" when an outage
+ * made the cart fall back to WooCommerce prices. woocommerce_store_api_checkout_update_order_meta
+ * (before payment) stays as a second check point; the result is computed once per request.
  */
 class CheckoutGuard {
 
@@ -56,7 +60,27 @@ class CheckoutGuard {
 		add_action( 'woocommerce_checkout_process', array( $this->cart, 'start_placing_order' ), 0 );
 		add_action( 'woocommerce_after_checkout_validation', array( $this, 'validate_classic' ), 20, 2 );
 		add_filter( 'rest_request_before_callbacks', array( $this, 'mark_store_api_checkout' ), 10, 3 );
+		add_action( 'woocommerce_store_api_cart_errors', array( $this, 'validate_store_api_cart' ), 20, 2 );
 		add_action( 'woocommerce_store_api_checkout_update_order_meta', array( $this, 'validate_store_api' ), 20 );
+	}
+
+	/**
+	 * Block checkout, while the Store API validates the cart: add the problems to its cart errors
+	 * (it then answers 409 and no order is created). Only when this request places an order.
+	 *
+	 * @param \WP_Error $errors Cart errors.
+	 * @param \WC_Cart  $cart   The cart (unused).
+	 */
+	public function validate_store_api_cart( $errors, $cart = null ): void {
+		unset( $cart );
+		if ( ! $this->cart->is_placing_order() || ! is_object( $errors ) ) {
+			return;
+		}
+		foreach ( $this->problems() as $code => $messages ) {
+			foreach ( $messages as $message ) {
+				$errors->add( $code, $message );
+			}
+		}
 	}
 
 	/**
@@ -138,11 +162,16 @@ class CheckoutGuard {
 			return $this->problems;
 		}
 
-		$fresh = $this->cart->resolve_fresh();
+		$block = Settings::CHECKOUT_BLOCK === $this->settings->checkout_fallback();
+
+		// Block mode: an outage is reported as such, never as a price change. If the cart couldn't be
+		// priced for this order it now holds WooCommerce prices, and comparing them would only produce
+		// "price changed" messages: say PriceRules is unavailable, without asking again.
+		$fresh = $block && $this->cart->was_unavailable() ? null : $this->cart->resolve_fresh();
 		if ( null === $fresh ) {
-			if ( Settings::CHECKOUT_BLOCK === $this->settings->checkout_fallback() ) {
+			if ( $block ) {
 				$this->logger->warning( 'PriceRules unavailable while an order was placed; order stopped (setting: block checkout).' );
-				$this->problems[ self::ERROR_UNAVAILABLE ][] = __( 'We couldn\'t confirm your prices right now, so your order has not been placed. Please try again in a few minutes.', 'pricerules-woocommerce' );
+				$this->problems[ self::ERROR_UNAVAILABLE ][] = self::unavailable_message();
 				return $this->problems;
 			}
 			$this->logger->warning( 'PriceRules unavailable while an order was placed; WooCommerce prices used (setting: use WooCommerce prices).' );
@@ -180,6 +209,13 @@ class CheckoutGuard {
 		}
 
 		return $this->problems;
+	}
+
+	/**
+	 * The message when prices can't be confirmed (block mode).
+	 */
+	public static function unavailable_message(): string {
+		return __( 'We couldn\'t confirm your prices right now, so your order has not been placed. Please try again in a few minutes.', 'pricerules-woocommerce' );
 	}
 
 	/**

@@ -41,6 +41,38 @@ until you have checked your prices as an administrator.
 
   Admins see a warning naming the cause.
 
+## Admin tools
+
+- **Where to find it:** a "Settings" link under the plugin's name on the Plugins page, and
+  WooCommerce → PriceRules in the menu. Both open WooCommerce → Settings → PriceRules. There is no
+  top-level menu item. The settings tab links to [pricerules.app](https://pricerules.app) to
+  manage rules.
+- **Test connection** (next to the API key): one `POST /pricing/resolve` with the *saved* key,
+  anonymous, for one made-up SKU (it counts as one resolution). The answer is one of: connected
+  (with the resolutions left this period), key rejected (401), PriceRules unreachable (timeout,
+  connection error, 5xx), key valid but rate or monthly limit reached (429), or key valid but the
+  store currency doesn't match the workspace currency (or no workspace currency is set). The key
+  is never part of the answer. A successful test also ends any pause after an earlier error.
+- **Order screen:** the `_pricerules_reason` line meta shows a readable label ("Contract price",
+  "Customer group price", "Business price") next to the stored code, e.g.
+  `Contract price MOST_SPECIFIC_RULE (Acme contract)`. The stored value is unchanged.
+- **Number format warning:** when the store shows more decimals than the workspace currency has
+  (ISO 4217: EUR 2, JPY 0, KWD 3, …), fewer (PriceRules prices then show rounded), or the same
+  character as decimal and thousand separator. The warning shows an example in the store's format,
+  e.g. EUR with 3 decimals and "," as separator shows 16.65 as "16,650". Plain text, nothing is
+  changed. `pricerules_wc_currency_decimals` changes the expected decimals.
+- **Diagnostics** (below the settings): the last 100 API calls and client-side errors (time, call
+  type, HTTP status, duration, line count, result code, request ID), and how many logged-in
+  customers had no customer code, and how many customer codes PriceRules didn't know. No key,
+  customer code, email, SKU or price is stored; customers are counted through a keyed one-way hash
+  (`wp_hash`). Stored as transients (not autoloaded); the log is best effort under concurrent
+  requests.
+- **Base price warning** (on the settings tab and the Products list): products whose PriceRules
+  `base_price` differs from the WooCommerce regular price. Every resolve answer carries
+  `base_price` per line, so products are compared as the storefront prices them: no extra request,
+  nothing counted. A product leaves the list when it is seen matching, or when its regular price
+  now matches. At most 50 products are kept.
+
 ## Settings
 
 WooCommerce → Settings → PriceRules:
@@ -50,6 +82,7 @@ WooCommerce → Settings → PriceRules:
 | Enable | off | The on/off switch. |
 | Test mode | on | Only administrators see PriceRules prices. |
 | API key | – | Stored as a WordPress option. Never printed back: shown as `pf_live_1a2b••••9f0e`. Saving an empty field keeps the stored key. |
+| Connection | – | "Test connection" button (see Admin tools). Not a stored setting. |
 | Workspace currency | – | Must be set. PriceRules responses carry no currency. |
 | Customer ID | WordPress user ID | Or a customer code from a user meta field (default key `pricerules_customer_code`), or the email address. The email is used only if you choose it. |
 | Cache lifetime | 300 s | 30–3600. |
@@ -59,7 +92,7 @@ WooCommerce → Settings → PriceRules:
 
 Filters: `pricerules_wc_customer_id`, `pricerules_wc_api_base_url`,
 `pricerules_wc_conflicting_pricing_plugins`, `pricerules_wc_currency_switcher_plugins`,
-`pricerules_wc_cart_reason`.
+`pricerules_wc_cart_reason`, `pricerules_wc_currency_decimals`.
 
 ## API contract
 
@@ -89,10 +122,11 @@ Layout:
 | `src/Pricing/` | `ProductPriceFilter` (WooCommerce hooks), `PriceProvider`, `PriceCache`, `SalePriceGuard` |
 | `src/Cart/` | `CartPricing` (cart lines, reason note, last-seen prices), `CheckoutGuard` (order placement) |
 | `src/Order/` | `OrderLineMeta` (admin-only line item meta) |
-| `src/Safety/` | `Gate` (every condition), `ConflictDetector`, `CurrencyGuard` |
+| `src/Safety/` | `Gate` (every condition), `ConflictDetector`, `CurrencyGuard`, `PriceFormatCheck` (decimals, separators) |
+| `src/Diagnostics/` | `ApiLog` (last 100 calls), `CustomerStats` (unmapped and unknown customers), `BasePriceMonitor` |
 | `src/Settings/` | Options and the settings tab |
 | `src/Customer/` | WordPress user → PriceRules `customer_id` |
-| `src/Admin/Notices.php` | Admin warnings |
+| `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel` |
 | `src/Http/PageCache.php` | `DONOTCACHEPAGE` + `nocache_headers()` |
 | `tests/Unit/` | One test file per safety rule |
 
@@ -107,10 +141,13 @@ Layout:
 - Products without a SKU keep WooCommerce prices (PriceRules prices by SKU).
 - Prices are interpreted like WooCommerce's own: including or excluding tax per
   "Prices entered with tax". PriceRules never adds or removes tax.
+- The base price warning only covers products the storefront priced recently (for logged-in,
+  mapped customers), not the whole catalogue.
+- "Test connection" tests the saved key; a key typed but not saved is not tested.
 
 ## Next steps
 
-1. An admin log page: recent calls, failures, request ids, circuit breaker state.
+1. Circuit breaker state on the diagnostics panel (the call log is done).
 2. An "Export for PriceRules" button: products (SKU, price) and customers in PriceRules' import format.
 3. Docker end-to-end tests: WordPress + WooCommerce + a mock PriceRules API (timeouts, 503, 429),
    classic and block checkout.

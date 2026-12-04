@@ -95,6 +95,26 @@ class OrderLineMetaTest extends CartTestCase {
 		$this->assertSame( 'Red', $meta->display_value( 'Red', $other ) );
 	}
 
+	public function test_the_order_screen_shows_a_readable_reason_next_to_the_raw_code(): void {
+		$meta = new OrderLineMeta();
+		$cases = array(
+			'MOST_SPECIFIC_RULE (Acme <contract>)' => 'Contract price <code>MOST_SPECIFIC_RULE (Acme &lt;contract&gt;)</code>',
+			'CUSTOMER_LEVEL_RULE'                  => 'Contract price <code>CUSTOMER_LEVEL_RULE</code>',
+			'CUSTOMER_GROUP_SKU_RULE (Trade)'      => 'Customer group price <code>CUSTOMER_GROUP_SKU_RULE (Trade)</code>',
+			'CUSTOMER_GROUP_RULE'                  => 'Customer group price <code>CUSTOMER_GROUP_RULE</code>',
+			'SKU_LEVEL_RULE (Spring sale)'         => 'Business price <code>SKU_LEVEL_RULE (Spring sale)</code>',
+			'DEFAULT_RULE'                         => 'Business price <code>DEFAULT_RULE</code>',
+		);
+		foreach ( $cases as $stored => $expected ) {
+			$reason = (object) array(
+				'key'   => OrderLineMeta::REASON,
+				'value' => $stored,
+			);
+			$this->assertSame( $expected, $meta->display_value( $stored, $reason ), $stored );
+		}
+		$this->assertSame( 'PriceRules reason', $meta->display_key( OrderLineMeta::REASON, (object) array( 'key' => OrderLineMeta::REASON ) ) );
+	}
+
 	public function test_wp_admin_registers_only_the_display_filters(): void {
 		Actions\expectAdded( 'woocommerce_checkout_create_order_line_item' )->never();
 		Filters\expectAdded( 'woocommerce_order_item_display_meta_key' )->once();

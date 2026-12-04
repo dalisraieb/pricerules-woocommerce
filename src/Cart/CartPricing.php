@@ -9,6 +9,7 @@ namespace PriceRules\WooCommerce\Cart;
 
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Api\PriceQuote;
+use PriceRules\WooCommerce\Diagnostics\BasePriceMonitor;
 use PriceRules\WooCommerce\Pricing\PriceProvider;
 use PriceRules\WooCommerce\Pricing\SalePriceGuard;
 use PriceRules\WooCommerce\Safety\Gate;
@@ -79,16 +80,18 @@ class CartPricing {
 	/**
 	 * Constructor.
 	 *
-	 * @param Gate           $gate     All conditions.
-	 * @param PriceProvider  $provider Prices.
-	 * @param SalePriceGuard $sale     Sale price guard.
-	 * @param Settings       $settings Settings.
+	 * @param Gate                  $gate     All conditions.
+	 * @param PriceProvider         $provider Prices.
+	 * @param SalePriceGuard        $sale     Sale price guard.
+	 * @param Settings              $settings Settings.
+	 * @param BasePriceMonitor|null $base_prices Compares PriceRules base prices with regular prices.
 	 */
 	public function __construct(
 		private Gate $gate,
 		private PriceProvider $provider,
 		private SalePriceGuard $sale,
-		private Settings $settings
+		private Settings $settings,
+		private ?BasePriceMonitor $base_prices = null
 	) {
 		$this->objects = new WeakMap();
 	}
@@ -166,8 +169,11 @@ class CartPricing {
 		foreach ( $entries as $key => $entry ) {
 			$product_id = (int) $entry['product']->get_id();
 			$quote      = '' !== $entry['sku'] && is_array( $quotes ) ? ( $quotes[ $product_id ] ?? null ) : null;
-			$price      = $this->effective_price( $entry['product'], $entry['wc_price'], $quote );
-			$applied    = null !== $quote && $quote->has_price() && $quote->price === $price;
+			if ( null !== $quote && null !== $this->base_prices ) {
+				$this->base_prices->observe( $entry['product'], $quote );
+			}
+			$price   = $this->effective_price( $entry['product'], $entry['wc_price'], $quote );
+			$applied = null !== $quote && $quote->has_price() && $quote->price === $price;
 
 			$this->lines[ $key ] = array(
 				'product'    => $entry['product'],

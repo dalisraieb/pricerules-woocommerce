@@ -7,6 +7,7 @@
 
 namespace PriceRules\WooCommerce\Settings;
 
+use PriceRules\WooCommerce\Admin\ConnectionTest;
 use PriceRules\WooCommerce\Api\ApiKey;
 use PriceRules\WooCommerce\Api\Client;
 
@@ -18,9 +19,13 @@ defined( 'ABSPATH' ) || exit;
  */
 class SettingsPage {
 
-	public const TAB            = 'pricerules';
-	public const KEY_FIELD_TYPE = 'pricerules_api_key';
-	public const CLEAR_KEY      = 'pricerules_wc_api_key_clear';
+	public const TAB             = 'pricerules';
+	public const KEY_FIELD_TYPE  = 'pricerules_api_key';
+	public const TEST_FIELD_TYPE = 'pricerules_test_connection';
+	public const CLEAR_KEY       = 'pricerules_wc_api_key_clear';
+
+	/** Where rules are managed. */
+	public const APP_URL = 'https://pricerules.app';
 
 	/**
 	 * Constructor.
@@ -37,6 +42,7 @@ class SettingsPage {
 		add_action( 'woocommerce_settings_tabs_' . self::TAB, array( $this, 'render' ) );
 		add_action( 'woocommerce_update_options_' . self::TAB, array( $this, 'save' ) );
 		add_action( 'woocommerce_admin_field_' . self::KEY_FIELD_TYPE, array( $this, 'render_api_key_field' ) );
+		add_action( 'woocommerce_admin_field_' . self::TEST_FIELD_TYPE, array( $this, 'render_test_connection_field' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::API_KEY, array( $this, 'sanitize_api_key' ), 10, 3 );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::CACHE_TTL, array( Settings::class, 'clamp_ttl' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::WORKSPACE_CURRENCY, array( $this, 'sanitize_currency' ) );
@@ -85,7 +91,12 @@ class SettingsPage {
 				'id'    => Settings::PREFIX . 'section',
 				'type'  => 'title',
 				'title' => __( 'PriceRules', 'pricerules-woocommerce' ),
-				'desc'  => __( 'Logged-in customers see their own prices from PriceRules on product pages, in the cart and at checkout. Guests keep WooCommerce\'s normal prices. On product pages and in the cart, an error or timeout also keeps WooCommerce\'s prices; at checkout, the setting below decides. Nothing is written to your products.', 'pricerules-woocommerce' ),
+				'desc'  => __( 'Logged-in customers see their own prices from PriceRules on product pages, in the cart and at checkout. Guests keep WooCommerce\'s normal prices. On product pages and in the cart, an error or timeout also keeps WooCommerce\'s prices; at checkout, the setting below decides. Nothing is written to your products.', 'pricerules-woocommerce' )
+					. "\n\n" . sprintf(
+						'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+						esc_url( self::APP_URL ),
+						esc_html__( 'Manage rules in PriceRules', 'pricerules-woocommerce' )
+					),
 			),
 			array(
 				'id'      => Settings::ENABLED,
@@ -106,6 +117,11 @@ class SettingsPage {
 				'id'    => Settings::API_KEY,
 				'type'  => self::KEY_FIELD_TYPE,
 				'title' => __( 'API key', 'pricerules-woocommerce' ),
+			),
+			array(
+				'id'    => Settings::PREFIX . 'test_connection',
+				'type'  => self::TEST_FIELD_TYPE,
+				'title' => __( 'Connection', 'pricerules-woocommerce' ),
 			),
 			array(
 				'id'      => Settings::WORKSPACE_CURRENCY,
@@ -231,6 +247,56 @@ class SettingsPage {
 			</td>
 		</tr>
 		<?php
+	}
+
+	/**
+	 * Render the "Test connection" button. It tests the saved key (admin-ajax, one API call) and
+	 * shows the plain-text answer; nothing is submitted with the settings form.
+	 *
+	 * @param array<string, mixed> $field Field definition.
+	 */
+	public function render_test_connection_field( $field ): void {
+		$button_id = 'pricerules-wc-test-connection';
+		$result_id = $button_id . '-result';
+		?>
+		<tr valign="top">
+			<th scope="row" class="titledesc"><?php echo esc_html( (string) ( $field['title'] ?? '' ) ); ?></th>
+			<td class="forminp">
+				<button
+					type="button"
+					class="button"
+					id="<?php echo esc_attr( $button_id ); ?>"
+					data-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
+					data-action="<?php echo esc_attr( ConnectionTest::ACTION ); ?>"
+					data-nonce="<?php echo esc_attr( wp_create_nonce( ConnectionTest::ACTION ) ); ?>"
+					data-testing="<?php esc_attr_e( 'Testing…', 'pricerules-woocommerce' ); ?>"
+					data-failed="<?php esc_attr_e( 'The test could not run. Reload the page and try again.', 'pricerules-woocommerce' ); ?>"
+				><?php esc_html_e( 'Test connection', 'pricerules-woocommerce' ); ?></button>
+				<p id="<?php echo esc_attr( $result_id ); ?>" role="status" aria-live="polite"></p>
+				<p class="description"><?php esc_html_e( 'Checks the saved API key with one price lookup (counted as one resolution) and compares the store currency with the workspace currency. Save a new key before testing it.', 'pricerules-woocommerce' ); ?></p>
+			</td>
+		</tr>
+		<?php
+		wp_print_inline_script_tag( self::test_connection_script( $button_id, $result_id ) );
+	}
+
+	/**
+	 * The button's script: one POST to admin-ajax, the answer shown as text (never as HTML).
+	 *
+	 * @param string $button_id Button element ID.
+	 * @param string $result_id Result element ID.
+	 */
+	public static function test_connection_script( string $button_id, string $result_id ): string {
+		return sprintf(
+			'(function(){var b=document.getElementById(%1$s),o=document.getElementById(%2$s);if(!b||!o||!window.fetch){return;}'
+			. 'b.addEventListener("click",function(){var f=new FormData();f.append("action",b.dataset.action);f.append("_ajax_nonce",b.dataset.nonce);'
+			. 'b.disabled=true;o.style.color="";o.textContent=b.dataset.testing;'
+			. 'fetch(b.dataset.url,{method:"POST",credentials:"same-origin",body:f}).then(function(r){return r.json();}).then(function(j){'
+			. 'var d=j&&j.data?j.data:{};o.textContent=d.message||b.dataset.failed;o.style.color=j&&j.success&&"ok"===d.status?"#008a20":"#b32d2e";'
+			. '}).catch(function(){o.textContent=b.dataset.failed;o.style.color="#b32d2e";}).finally(function(){b.disabled=false;});});})();',
+			wp_json_encode( $button_id ),
+			wp_json_encode( $result_id )
+		);
 	}
 
 	/**

@@ -68,6 +68,28 @@ class FakeProduct {
 		return apply_filters( 'woocommerce_product_get_price', $this->price, $this );
 	}
 
+	/**
+	 * Stored regular price (null = the price given to the constructor). Set by tests.
+	 *
+	 * @var string|null
+	 */
+	public ?string $regular_price = null;
+
+	/**
+	 * Parent ID (variations). Set by tests.
+	 *
+	 * @var int
+	 */
+	public int $parent_id = 0;
+
+	public function get_regular_price( $context = 'view' ): string {
+		return $this->regular_price ?? $this->price;
+	}
+
+	public function get_parent_id(): int {
+		return $this->parent_id;
+	}
+
 	public function get_name(): string {
 		return 'Product ' . $this->sku;
 	}

@@ -245,10 +245,40 @@ treated as a failure), total timeout 2.5 s, no retries.
   - **Use WooCommerce prices**: cached PriceRules prices are dropped and WooCommerce prices are
     used. If the customer was shown PriceRules prices, the order still stops once (prices changed)
     so they see the WooCommerce prices before paying.
+- With "Block checkout", an outage is always reported as such: if the order request's cart could
+  not be priced (it fell back to WooCommerce prices), the order stops with "We couldn't confirm
+  your prices right now…" without asking PriceRules again, never with a price-changed message.
+  "The price of X has changed" is kept for real changes (PriceRules answered with a different
+  price).
 - Classic checkout: checked on `woocommerce_after_checkout_validation`. Block checkout (Store
-  API): checked on `woocommerce_store_api_checkout_update_order_meta`, before payment.
+  API): checked on `woocommerce_store_api_cart_errors`, which the Store API fires while it
+  validates the cart, right after totalling it. Recent WooCommerce versions (seen in 11.3) then
+  compare the total the shopper confirmed (`expected_total`) with the recalculated one and stop
+  the order with "The order total changed from X to Y…"; checking first means that message is not
+  shown for a PriceRules outage. `woocommerce_store_api_checkout_update_order_meta` (before
+  payment) stays as a second check point; the answer is computed once per request.
 - Each order line priced by PriceRules stores, as admin-only line item meta: `_pricerules_price`,
   `_pricerules_wc_price` (WooCommerce's price for the line), `_pricerules_reason`
   (`match_reason` and rule name) and `_pricerules_priced_at` (UTC, ISO 8601).
 - The docs' "keep the last price for 15 minutes and use it when a call fails" is not used at
   checkout: a stale price is never charged.
+
+### Admin
+
+- **Test connection:** one `POST /pricing/resolve` with the saved key, no `customer_id`, one
+  product (`pricerules-connection-test`, quantity 1), `mode: business`. It is answered
+  `PRODUCT_NOT_FOUND` and, since usage counts product lines once prices are produced, it counts
+  as **one resolution** (checked in `app/api/v1/pricing/resolve/route.ts`: `quantity =
+  products.length`). There is no free endpoint to check a key. Mapping: `200` + `success` =
+  key valid (then the store currency is compared with the workspace currency locally, since the
+  API carries no currency); `401` = rejected; `429` = key valid (auth is checked before limits),
+  limit reached; timeout, connection error, `5xx` = unreachable; anything else = unexpected. It
+  ignores the pause after errors and ends it on success.
+- **Base prices:** `data.items[i].base_price` (the workspace's base price for the SKU, up to 4
+  decimals, `null` for `PRODUCT_NOT_FOUND`) is kept with each quote, also for `NO_RULE` and
+  unknown customers, and compared with the product's WooCommerce regular price (to 4 decimals).
+  Differences are listed for admins. This only uses answers the storefront already asked for.
+- **Call log:** for every call, time, HTTP status (0 without a response), duration, number of
+  product lines, result (`OK`, the API's `error.code`, `timeout`, the `WP_Error` code,
+  `UNEXPECTED_RESPONSE`, `TOO_MANY_SKUS`) and `X-Request-Id`. Never the key, `customer_id`, SKUs or
+  prices.
