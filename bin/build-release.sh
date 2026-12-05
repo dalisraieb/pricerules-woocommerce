@@ -2,8 +2,8 @@
 # Builds dist/pricerules-woocommerce-<version>.zip from a commit (default HEAD).
 #
 # The zip has one top-level folder, pricerules-woocommerce/, holding runtime files only: files
-# marked export-ignore in .gitattributes (tests, docs, dev config, this script) are left out, and
-# vendor/ is never committed. Only committed files are packaged: uncommitted changes are not.
+# marked export-ignore in .gitattributes (tests, docs, assets, README.md, dev config, this script)
+# are left out, and vendor/ is never committed. Only committed files are packaged: uncommitted changes are not.
 #
 # Usage: bin/build-release.sh [commit]
 # Tags nothing and publishes nothing.
@@ -45,7 +45,7 @@ while IFS= read -r path; do
 		*) fail "outside the $slug/ folder: $path" ;;
 	esac
 	case "${path#"$slug"/}" in
-		tests/* | docs/* | vendor/* | bin/* | .github/* | node_modules/* | \
+		tests/* | docs/* | assets/* | vendor/* | bin/* | .github/* | node_modules/* | \
 			composer.json | composer.lock | phpunit.xml.dist | phpcs.xml.dist | \
 			.gitignore | .gitattributes | README.md | *.zip | .env*)
 			fail "not a runtime file: $path" ;;

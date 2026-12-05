@@ -3,8 +3,17 @@
 Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own prices from the
 [PriceRules](https://pricerules.app) API.
 
-**Version 0.1.0.** Tested on WooCommerce 11.3, WordPress 7.1 and PHP 8.2. Requires WordPress 6.4+,
-WooCommerce 8.2+ and PHP 8.1+.
+![The same product priced for a customer, an admin, a 10-unit order and a guest](assets/demo.gif)
+
+**Version 0.1.0.** Hand-tested on product pages, shop and category listings, the cart and the
+block checkout.
+
+- WooCommerce 11.3 only, with WordPress 7.1 and PHP 8.2.
+- Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
+- Other WooCommerce versions, multisite and CDN page caches are untested.
+- **Not tested:** the classic (shortcode) checkout, card payment gateways, tag and search pages,
+  and shortcodes, product blocks, related products, upsells and cross-sells. Variable products on
+  listings show the store's price range.
 
 - [Quick start](#quick-start)
 - [What is priced where](#what-is-priced-where)
@@ -38,15 +47,17 @@ WooCommerce 8.2+ and PHP 8.1+.
 Only for logged-in customers, and only for products with a SKU. Guests always get WooCommerce's
 prices.
 
-| Where | PriceRules price | Notes |
-| --- | --- | --- |
-| Product page | Yes, quantity 1 | Simple products and each variation of a variable product, in one request. |
-| Cart | Yes, at the line's quantity | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
-| Checkout | Yes, confirmed again | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
-| Shop, category, tag and search pages, `[products]` and other product shortcodes, product blocks, related products, upsells, cross-sells | Yes, simple products, quantity 1 | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
-| Orders | Recorded | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
-| Export (`products.csv`, `customers.csv`) | No | Read-only and no API call: `base_price` is the WooCommerce regular price. |
-| Price sorting, price filter, older All Products block, AJAX product lists | No | See [Known limits](#known-limits). |
+| Where | PriceRules price | Status | Notes |
+| --- | --- | --- | --- |
+| Product page | Yes, quantity 1 | hand-tested | Simple products and each variation of a variable product, in one request. |
+| Cart | Yes, at the line's quantity | hand-tested | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
+| Block checkout | Yes, confirmed again | hand-tested | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
+| Classic (shortcode) checkout | Yes, confirmed again | not hand-tested | Same as the block checkout. |
+| Shop and category pages | Yes, simple products, quantity 1 | hand-tested | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
+| Tag and search pages, `[products]` and other product shortcodes, product blocks, related products, upsells, cross-sells | Yes, simple products, quantity 1 | not hand-tested | Same as shop and category pages. |
+| Orders | Recorded | hand-tested | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
+| Export (`products.csv`, `customers.csv`) | No | hand-tested (variable-product export not tested) | Read-only and no API call: `base_price` is the WooCommerce regular price. |
+| Price sorting, price filter, older All Products block, AJAX product lists | No | – | See [Known limits](#known-limits). |
 
 ## Plans and resolutions
 
@@ -363,10 +374,10 @@ bin/build-release.sh          # from HEAD; or bin/build-release.sh <commit>
 
 It writes `dist/pricerules-woocommerce-<version>.zip` with one top-level folder,
 `pricerules-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
-`readme.txt`, `LICENSE`). Tests, docs, dev config, this script and `vendor/` are left out
-(`export-ignore` in `.gitattributes`). It stops if the header version, `PRICERULES_WC_VERSION` and
-the readme's stable tag differ, and packages committed files only. It tags and publishes
-nothing.
+`readme.txt`, `LICENSE`). Tests, docs, `assets/`, `README.md`, dev config, this script and
+`vendor/` are left out (`export-ignore` in `.gitattributes`). It stops if the header version,
+`PRICERULES_WC_VERSION` and the readme's stable tag differ, and packages committed files only. It
+tags and publishes nothing.
 
 Layout:
 
