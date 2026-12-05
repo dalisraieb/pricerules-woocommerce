@@ -8,12 +8,11 @@
  * Requires PHP:         8.1
  * Requires Plugins:     woocommerce
  * WC requires at least: 8.2
- * WC tested up to:      9.4
+ * WC tested up to:      11.3
  * Author:               PriceRules
  * License:              MIT
  * License URI:          https://opensource.org/licenses/MIT
  * Text Domain:          pricerules-woocommerce
- * Domain Path:          /languages
  *
  * @package PriceRules\WooCommerce
  */

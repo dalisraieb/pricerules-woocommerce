@@ -65,6 +65,41 @@ class SettingsPageTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/value=""/', $html );
 	}
 
+	private function render_tab(): string {
+		Functions\when( 'woocommerce_admin_fields' )->alias(
+			function () {
+				echo '<table class="form-table"></table>';
+			}
+		);
+		ob_start();
+		$this->page->render();
+		return (string) ob_get_clean();
+	}
+
+	public function test_the_tab_starts_with_a_notice_while_test_mode_is_on(): void {
+		$this->options[ Settings::TEST_MODE ] = 'yes';
+
+		$html = $this->render_tab();
+
+		$this->assertStringStartsWith( '<div class="notice notice-info inline pricerules-test-mode">', $html );
+		$this->assertStringContainsString( 'Test mode is on: only administrators see PriceRules prices. Customers see normal prices until you turn it off.', $html );
+	}
+
+	public function test_test_mode_is_on_until_it_is_saved_off(): void {
+		unset( $this->options[ Settings::TEST_MODE ] );
+
+		$this->assertStringContainsString( 'Test mode is on', $this->render_tab() );
+	}
+
+	public function test_no_test_mode_notice_once_it_is_off(): void {
+		$this->options[ Settings::TEST_MODE ] = 'no';
+
+		$html = $this->render_tab();
+
+		$this->assertStringNotContainsString( 'Test mode is on', $html );
+		$this->assertStringContainsString( 'form-table', $html );
+	}
+
 	public function test_the_field_definitions_do_not_carry_the_key(): void {
 		$this->assertStringNotContainsString( self::API_KEY, (string) json_encode( $this->page->fields() ) );
 	}

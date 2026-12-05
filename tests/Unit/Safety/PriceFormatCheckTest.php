@@ -15,11 +15,12 @@ class PriceFormatCheckTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
+		// "," and a space: a correct European format ("," with "." has its own warning, below).
 		$this->configure(
 			array(
 				'woocommerce_price_num_decimals' => '2',
 				'woocommerce_price_decimal_sep'  => ',',
-				'woocommerce_price_thousand_sep' => '.',
+				'woocommerce_price_thousand_sep' => ' ',
 			)
 		);
 	}
@@ -73,6 +74,35 @@ class PriceFormatCheckTest extends TestCase {
 		$this->assertCount( 1, $messages );
 		$this->assertStringContainsString( 'both ","', $messages[0] );
 		$this->assertStringContainsString( '"1,234,50"', $messages[0] );
+	}
+
+	public function test_comma_decimal_with_dot_thousands_warns_that_9_90_saves_990(): void {
+		$this->options['woocommerce_price_thousand_sep'] = '.';
+
+		$messages = $this->messages();
+
+		$this->assertCount( 1, $messages );
+		$this->assertStringContainsString( 'The decimal separator is "," and the thousand separator is "."', $messages[0] );
+		$this->assertStringContainsString( 'Typing 9.90 in a product price saves 990', $messages[0] );
+		$this->assertStringNotContainsString( '<', $messages[0] );
+	}
+
+	public function test_comma_decimal_with_dot_thousands_is_warned_next_to_the_decimals_warning(): void {
+		$this->options['woocommerce_price_thousand_sep'] = '.';
+		$this->options['woocommerce_price_num_decimals'] = '3';
+
+		$messages = $this->messages();
+
+		$this->assertCount( 2, $messages );
+		$this->assertStringContainsString( '"16,650"', $messages[0] );
+		$this->assertStringContainsString( 'saves 990', $messages[1] );
+	}
+
+	public function test_dot_decimal_with_comma_thousands_is_fine(): void {
+		$this->options['woocommerce_price_decimal_sep']  = '.';
+		$this->options['woocommerce_price_thousand_sep'] = ',';
+
+		$this->assertSame( array(), $this->messages() );
 	}
 
 	public function test_the_store_currency_is_used_until_the_workspace_currency_is_set(): void {

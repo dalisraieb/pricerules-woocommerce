@@ -64,9 +64,14 @@ class SettingsPage {
 	}
 
 	/**
-	 * Render the tab.
+	 * Render the tab: the test mode notice, then the fields.
 	 */
 	public function render(): void {
+		if ( $this->settings->is_test_mode() ) {
+			echo '<div class="notice notice-info inline pricerules-test-mode"><p><strong>'
+				. esc_html__( 'Test mode is on: only administrators see PriceRules prices. Customers see normal prices until you turn it off.', 'pricerules-woocommerce' )
+				. '</strong></p></div>';
+		}
 		woocommerce_admin_fields( $this->fields() );
 	}
 

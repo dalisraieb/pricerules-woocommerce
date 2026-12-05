@@ -15,7 +15,8 @@ defined( 'ABSPATH' ) || exit;
  * PriceRules prices are plain numbers with up to 2 decimals (4 when the base price has more). If
  * the store shows more decimals than the currency has, a price reads wrong: EUR with 3 decimals and
  * "," as decimal separator shows 16.65 as "16,650", which reads as sixteen thousand. With fewer
- * decimals, PriceRules prices are shown rounded. Only warns: nothing is changed.
+ * decimals, PriceRules prices are shown rounded. With "," as decimal and "." as thousand separator,
+ * a price typed as 9.90 is saved as 990. Only warns: nothing is changed.
  */
 class PriceFormatCheck {
 
@@ -112,6 +113,10 @@ class PriceFormatCheck {
 				$decimal,
 				number_format( 1234.5, max( 0, $decimals ), $decimal, $thousands )
 			);
+		}
+
+		if ( ',' === $decimal && '.' === $thousands ) {
+			$messages[] = __( 'The decimal separator is "," and the thousand separator is ".". Typing 9.90 in a product price saves 990, because the "." is read as a thousand separator. Type prices with a comma (9,90), or check the separators under WooCommerce → Settings → General.', 'pricerules-woocommerce' );
 		}
 
 		return $messages;

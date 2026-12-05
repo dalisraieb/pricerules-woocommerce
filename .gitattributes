@@ -1,10 +1,15 @@
 * text=auto eol=lf
 
-# Not shipped in release archives (git archive).
+# Not shipped in release archives (git archive, bin/build-release.sh): only runtime files ship
+# (the plugin file, uninstall.php, src/, readme.txt, LICENSE).
 /tests export-ignore
 /docs export-ignore
+/bin export-ignore
+/.github export-ignore
+/README.md export-ignore
 /.gitattributes export-ignore
 /.gitignore export-ignore
 /phpcs.xml.dist export-ignore
 /phpunit.xml.dist export-ignore
+/composer.json export-ignore
 /composer.lock export-ignore
