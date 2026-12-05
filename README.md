@@ -5,10 +5,11 @@ Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own 
 
 ![The same product priced for a customer, an admin, a 10-unit order and a guest](assets/demo.gif)
 
-**Version 0.1.0.** Hand-tested on product pages, shop and category listings, the cart and the
-block checkout.
+**Version 0.2.0.** Hand-tested on 5 December 2026 on WooCommerce 11.3, WordPress 7.1 and PHP 8.2:
+the product page, shop listings, the cart (quantity break and coupon), the block checkout with
+cash on delivery (order recorded with the PriceRules price, store price and reason), the settings
+tab with "Test connection", and the export check.
 
-- WooCommerce 11.3 only, with WordPress 7.1 and PHP 8.2.
 - Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
 - Other WooCommerce versions, multisite and CDN page caches are untested.
 - **Not tested:** the classic (shortcode) checkout, card payment gateways, tag and search pages,
@@ -25,7 +26,7 @@ block checkout.
 ## Quick start
 
 1. **Install.** In WordPress, go to Plugins → Add New Plugin → Upload Plugin, upload
-   `pricerules-woocommerce-0.1.0.zip` and activate it. WooCommerce must be active.
+   `pricerules-for-woocommerce-0.2.0.zip` and activate it. WooCommerce must be active.
 2. **Send your catalogue to PriceRules.** On WooCommerce → Settings → PriceRules, under *Export
    for PriceRules*, click *Check what will be exported*, then download `products.csv` and
    `customers.csv`. On the PriceRules Import page, upload products first, then customers. Create
@@ -49,14 +50,14 @@ prices.
 
 | Where | PriceRules price | Status | Notes |
 | --- | --- | --- | --- |
-| Product page | Yes, quantity 1 | hand-tested | Simple products and each variation of a variable product, in one request. |
-| Cart | Yes, at the line's quantity | hand-tested | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
-| Block checkout | Yes, confirmed again | hand-tested | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
+| Product page | Yes, quantity 1 | hand-tested (0.2.0) | Simple products and each variation of a variable product, in one request. |
+| Cart | Yes, at the line's quantity | hand-tested (0.2.0) | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
+| Block checkout | Yes, confirmed again | hand-tested (0.2.0) | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
 | Classic (shortcode) checkout | Yes, confirmed again | not hand-tested | Same as the block checkout. |
-| Shop and category pages | Yes, simple products, quantity 1 | hand-tested | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
+| Shop and category pages | Yes, simple products, quantity 1 | hand-tested (0.2.0) | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
 | Tag and search pages, `[products]` and other product shortcodes, product blocks, related products, upsells, cross-sells | Yes, simple products, quantity 1 | not hand-tested | Same as shop and category pages. |
-| Orders | Recorded | hand-tested | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
-| Export (`products.csv`, `customers.csv`) | No | hand-tested (variable-product export not tested) | Read-only and no API call: `base_price` is the WooCommerce regular price. |
+| Orders | Recorded | hand-tested (0.2.0) | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
+| Export (`products.csv`, `customers.csv`) | No | hand-tested with 0.1.0 (full round trip); 0.2.0: export check only; variable-product export not tested | Read-only and no API call: `base_price` is the WooCommerce regular price. |
 | Price sorting, price filter, older All Products block, AJAX product lists | No | – | See [Known limits](#known-limits). |
 
 ## Plans and resolutions
@@ -372,10 +373,11 @@ To build the release zip:
 bin/build-release.sh          # from HEAD; or bin/build-release.sh <commit>
 ```
 
-It writes `dist/pricerules-woocommerce-<version>.zip` with one top-level folder,
-`pricerules-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
-`readme.txt`, `LICENSE`). Tests, docs, `assets/`, `README.md`, dev config, this script and
-`vendor/` are left out (`export-ignore` in `.gitattributes`). It stops if the header version,
+It writes `dist/pricerules-for-woocommerce-<version>.zip` with one top-level folder,
+`pricerules-for-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
+`assets/js/`, `readme.txt`, `LICENSE`). Tests, docs, the rest of `assets/` (the demo GIF and any
+README images), `README.md`, dev config, this script and `vendor/` are left out (`export-ignore` in
+`.gitattributes`). It stops if the header version,
 `PRICERULES_WC_VERSION` and the readme's stable tag differ, and packages committed files only. It
 tags and publishes nothing.
 
@@ -383,10 +385,11 @@ Layout:
 
 | Path | Role |
 | --- | --- |
-| `pricerules-woocommerce.php` | Plugin header, autoload, HPOS declaration, boot |
-| `uninstall.php` | Removes options, transients and logs when the plugin is deleted |
+| `pricerules-for-woocommerce.php` | Plugin header, autoload, HPOS declaration, boot |
+| `uninstall.php` | Removes options, transients and logs when the plugin is deleted (nothing while another copy is installed) |
+| `assets/js/admin.js` | Settings tab script: Test connection button, export check |
 | `bin/build-release.sh` | Builds the release zip |
-| `src/Api/` | `Client` (one call, 2.5 s, circuit breaker), `PriceQuote`, `ApiKey` (mask, fingerprint) |
+| `src/Api/` | `Client` (one call, 2.5 s, circuit breaker), `PriceQuote`, `ApiKey` (check, mask, fingerprint) |
 | `src/Pricing/` | `ProductPriceFilter` (product page), `ListingPriceFilter` (shop, category, shortcodes, blocks, related products), `PriceProvider`, `PriceCache`, `SalePriceGuard` |
 | `src/Cart/` | `CartPricing` (cart lines, reason note, last-seen prices), `CheckoutGuard` (order placement) |
 | `src/Order/` | `OrderLineMeta` (admin-only line item meta) |
@@ -394,7 +397,7 @@ Layout:
 | `src/Diagnostics/` | `ApiLog` (last 100 calls), `CustomerStats` (unmapped and unknown customers), `BasePriceMonitor` |
 | `src/Settings/` | Options and the settings tab |
 | `src/Customer/` | WordPress user → PriceRules `customer_id` |
-| `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel`, `ExportScreen` (export box, check, downloads) |
+| `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel`, `ExportScreen` (export box, check, downloads), `AdminScript` (enqueues `admin.js` on the settings tab) |
 | `src/Export/` | `ProductExport`, `CustomerExport` (rows and skips, in batches), `Exporter` (stream and count), `Run` (repeats, counts), `BasePrice`, `Csv` |
 | `src/Http/PageCache.php` | `DONOTCACHEPAGE` + `nocache_headers()`, `X-PriceRules: applied`, the output buffer for late listings |
 | `tests/Unit/` | One test file per safety rule |

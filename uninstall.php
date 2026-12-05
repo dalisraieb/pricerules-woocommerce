@@ -4,6 +4,8 @@
  * the API call log, diagnostics, the pause after errors) and its WooCommerce log entries (source
  * "pricerules"). Orders keep their PriceRules line item meta: it is part of the order record.
  *
+ * Does nothing while another copy of the plugin is installed: the copies share their settings.
+ *
  * Runs with the plugin inactive, so it uses no plugin class.
  *
  * @package PriceRules\WooCommerce
@@ -13,6 +15,21 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 ( static function (): void {
 	global $wpdb;
+
+	// Another copy of this plugin still installed (0.1.0 used pricerules-woocommerce/
+	// pricerules-woocommerce.php, a GitHub download pricerules-woocommerce-main/) shares these
+	// options: keep everything, or deleting one copy would wipe the other's settings.
+	if ( defined( 'WP_PLUGIN_DIR' ) ) {
+		$plugins_dir = rtrim( str_replace( '\\', '/', (string) WP_PLUGIN_DIR ), '/' );
+		$this_copy   = $plugins_dir . '/' . str_replace( '\\', '/', (string) WP_UNINSTALL_PLUGIN );
+		foreach ( array( 'pricerules-for-woocommerce.php', 'pricerules-woocommerce.php' ) as $main_file ) {
+			foreach ( (array) glob( $plugins_dir . '/*/' . $main_file ) as $file ) {
+				if ( is_string( $file ) && str_replace( '\\', '/', $file ) !== $this_copy ) {
+					return;
+				}
+			}
+		}
+	}
 
 	$prefix = 'pricerules_wc_';
 	$source = 'pricerules';

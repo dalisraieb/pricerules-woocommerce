@@ -361,7 +361,7 @@ class ConnectionTestTest extends TestCase {
 	}
 
 	public function test_odd_input_is_not_sent_as_a_key(): void {
-		foreach ( array( "pf_live_abc\x00def", str_repeat( 'a', ConnectionTest::MAX_KEY_LENGTH + 1 ), 'pf_live_é' ) as $typed ) {
+		foreach ( array( "pf_live_abc\x00def", str_repeat( 'a', ApiKey::MAX_LENGTH + 1 ), 'pf_live_é' ) as $typed ) {
 			$this->responses[] = self::http( 200, $this->ok_body() );
 
 			$result = $this->test_runner()->run( $typed );

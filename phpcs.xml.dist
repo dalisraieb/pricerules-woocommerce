@@ -2,7 +2,7 @@
 <ruleset name="PriceRules for WooCommerce">
 	<description>WordPress coding standards for the plugin.</description>
 
-	<file>pricerules-woocommerce.php</file>
+	<file>pricerules-for-woocommerce.php</file>
 	<file>uninstall.php</file>
 	<file>src</file>
 
@@ -21,7 +21,7 @@
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="pricerules-woocommerce"/>
+				<element value="pricerules-for-woocommerce"/>
 			</property>
 		</properties>
 	</rule>

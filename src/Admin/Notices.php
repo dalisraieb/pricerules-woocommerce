@@ -59,7 +59,7 @@ class Notices {
 		$messages = array_values( array_diff_key( $this->gate->site_blockers(), array( Gate::DISABLED => true ) ) );
 
 		if ( false !== get_transient( Client::AUTH_ERROR_TRANSIENT ) ) {
-			$messages[] = __( 'PriceRules rejected the API key (401). Customers see normal prices until a valid key is saved.', 'pricerules-woocommerce' );
+			$messages[] = __( 'PriceRules rejected the API key (401). Customers see normal prices until a valid key is saved.', 'pricerules-for-woocommerce' );
 		}
 
 		return $messages;
@@ -100,16 +100,16 @@ class Notices {
 
 		$messages = $this->messages();
 		if ( $messages ) {
-			echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'PriceRules prices are not being applied.', 'pricerules-woocommerce' ) . '</strong></p><ul>';
+			echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'PriceRules prices are not being applied.', 'pricerules-for-woocommerce' ) . '</strong></p><ul>';
 			foreach ( $messages as $message ) {
 				echo '<li>' . esc_html( $message ) . '</li>';
 			}
-			echo '</ul><p><a href="' . esc_url( $url ) . '">' . esc_html__( 'PriceRules settings', 'pricerules-woocommerce' ) . '</a></p></div>';
+			echo '</ul><p><a href="' . esc_url( $url ) . '">' . esc_html__( 'PriceRules settings', 'pricerules-for-woocommerce' ) . '</a></p></div>';
 		}
 
 		$format = $this->format_messages();
 		if ( $format ) {
-			echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'PriceRules prices may look wrong in this store.', 'pricerules-woocommerce' ) . '</strong></p><ul>';
+			echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'PriceRules prices may look wrong in this store.', 'pricerules-for-woocommerce' ) . '</strong></p><ul>';
 			foreach ( $format as $message ) {
 				echo '<li>' . esc_html( $message ) . '</li>';
 			}
@@ -128,12 +128,12 @@ class Notices {
 	 * @param array<int, array{product_id: int, edit_id: int, name: string, sku: string, base_price: string, regular_price: string, time: int}> $mismatches Entries.
 	 */
 	private function render_mismatches( array $mismatches ): void {
-		echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Base prices in PriceRules differ from WooCommerce regular prices.', 'pricerules-woocommerce' ) . '</strong> ';
-		echo esc_html__( 'Percent and amount-off rules are computed from the PriceRules base price, and products without a rule keep the WooCommerce price. Products seen in recent price lookups:', 'pricerules-woocommerce' ) . '</p><ul>';
+		echo '<div class="notice notice-warning"><p><strong>' . esc_html__( 'Base prices in PriceRules differ from WooCommerce regular prices.', 'pricerules-for-woocommerce' ) . '</strong> ';
+		echo esc_html__( 'Percent and amount-off rules are computed from the PriceRules base price, and products without a rule keep the WooCommerce price. Products seen in recent price lookups:', 'pricerules-for-woocommerce' ) . '</p><ul>';
 		foreach ( array_slice( $mismatches, 0, self::MAX_LISTED ) as $entry ) {
 			$label = sprintf(
 				/* translators: 1: product name, 2: SKU, 3: PriceRules base price, 4: WooCommerce regular price */
-				__( '%1$s (SKU %2$s): PriceRules base price %3$s, WooCommerce regular price %4$s', 'pricerules-woocommerce' ),
+				__( '%1$s (SKU %2$s): PriceRules base price %3$s, WooCommerce regular price %4$s', 'pricerules-for-woocommerce' ),
 				'' !== $entry['name'] ? $entry['name'] : '#' . $entry['product_id'],
 				$entry['sku'],
 				$entry['base_price'],
@@ -146,7 +146,7 @@ class Notices {
 		$more = count( $mismatches ) - self::MAX_LISTED;
 		if ( $more > 0 ) {
 			/* translators: %d: number of products not listed */
-			echo '<p>' . esc_html( sprintf( _n( 'And %d more product.', 'And %d more products.', $more, 'pricerules-woocommerce' ), $more ) ) . '</p>';
+			echo '<p>' . esc_html( sprintf( _n( 'And %d more product.', 'And %d more products.', $more, 'pricerules-for-woocommerce' ), $more ) ) . '</p>';
 		}
 		echo '</div>';
 	}

@@ -114,13 +114,13 @@ class OrderLineMeta {
 			case 'MOST_SPECIFIC_RULE':
 			case 'CUSTOMER_PRODUCT_GROUP_RULE':
 			case 'CUSTOMER_LEVEL_RULE':
-				return __( 'Contract price', 'pricerules-woocommerce' );
+				return __( 'Contract price', 'pricerules-for-woocommerce' );
 			case 'CUSTOMER_GROUP_SKU_RULE':
 			case 'CUSTOMER_GROUP_PRODUCT_GROUP_RULE':
 			case 'CUSTOMER_GROUP_RULE':
-				return __( 'Customer group price', 'pricerules-woocommerce' );
+				return __( 'Customer group price', 'pricerules-for-woocommerce' );
 			default:
-				return __( 'Business price', 'pricerules-woocommerce' );
+				return __( 'Business price', 'pricerules-for-woocommerce' );
 		}
 	}
 
@@ -131,10 +131,10 @@ class OrderLineMeta {
 	 */
 	public static function labels(): array {
 		return array(
-			self::PRICE     => __( 'PriceRules price', 'pricerules-woocommerce' ),
-			self::WC_PRICE  => __( 'WooCommerce price', 'pricerules-woocommerce' ),
-			self::REASON    => __( 'PriceRules reason', 'pricerules-woocommerce' ),
-			self::PRICED_AT => __( 'Priced at (UTC)', 'pricerules-woocommerce' ),
+			self::PRICE     => __( 'PriceRules price', 'pricerules-for-woocommerce' ),
+			self::WC_PRICE  => __( 'WooCommerce price', 'pricerules-for-woocommerce' ),
+			self::REASON    => __( 'PriceRules reason', 'pricerules-for-woocommerce' ),
+			self::PRICED_AT => __( 'Priced at (UTC)', 'pricerules-for-woocommerce' ),
 		);
 	}
 }

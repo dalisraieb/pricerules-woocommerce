@@ -17,7 +17,8 @@ if ( ! defined( 'HOUR_IN_SECONDS' ) ) {
 	define( 'HOUR_IN_SECONDS', 3600 );
 }
 if ( ! defined( 'PRICERULES_WC_VERSION' ) ) {
-	define( 'PRICERULES_WC_VERSION', '0.1.0-test' );
+	define( 'PRICERULES_WC_VERSION', '0.2.0-test' );
 }
 
 require_once __DIR__ . '/Support/WP_Error.php';
+require_once __DIR__ . '/Support/WC_Admin_Settings.php';

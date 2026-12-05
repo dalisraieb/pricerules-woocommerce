@@ -7,11 +7,13 @@
 
 namespace PriceRules\WooCommerce;
 
+use PriceRules\WooCommerce\Admin\AdminScript;
 use PriceRules\WooCommerce\Admin\ConnectionTest;
 use PriceRules\WooCommerce\Admin\DiagnosticsPanel;
 use PriceRules\WooCommerce\Admin\ExportScreen;
 use PriceRules\WooCommerce\Admin\Menu;
 use PriceRules\WooCommerce\Admin\Notices;
+use PriceRules\WooCommerce\Admin\PrivacyPolicy;
 use PriceRules\WooCommerce\Api\ApiKey;
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Cart\CartPricing;
@@ -108,11 +110,14 @@ final class Plugin {
 				static fn( string $key ): Client => new Client( $key, $logger, $base_url, $api_log )
 			) )->register();
 			( new DiagnosticsPanel( $api_log, $stats ) )->register();
-			( new ExportScreen(
+			$export = new ExportScreen(
 				$settings,
 				new Exporter(),
 				array( new ProductExport(), new CustomerExport( $settings, $resolver ) )
-			) )->register();
+			);
+			$export->register();
+			( new AdminScript( PRICERULES_WC_FILE, $export ) )->register();
+			( new PrivacyPolicy() )->register();
 			return;
 		}
 

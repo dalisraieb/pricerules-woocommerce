@@ -37,29 +37,29 @@ final class Skip {
 	public static function label( string $reason ): string {
 		switch ( $reason ) {
 			case self::NO_SKU:
-				return __( 'No SKU', 'pricerules-woocommerce' );
+				return __( 'No SKU', 'pricerules-for-woocommerce' );
 			case self::UNSAFE_SKU:
-				return __( 'SKU starts with =, +, @, a tab or a line break (spreadsheet formula risk; SKUs are never changed)', 'pricerules-woocommerce' );
+				return __( 'SKU starts with =, +, @, a tab or a line break (spreadsheet formula risk; SKUs are never changed)', 'pricerules-for-woocommerce' );
 			case self::NO_PRICE:
-				return __( 'No regular price', 'pricerules-woocommerce' );
+				return __( 'No regular price', 'pricerules-for-woocommerce' );
 			case self::PRICE_NOT_PLAIN:
-				return __( 'Regular price is not a plain number in the database', 'pricerules-woocommerce' );
+				return __( 'Regular price is not a plain number in the database', 'pricerules-for-woocommerce' );
 			case self::PRICE_NEGATIVE:
-				return __( 'Regular price is below 0', 'pricerules-woocommerce' );
+				return __( 'Regular price is below 0', 'pricerules-for-woocommerce' );
 			case self::PRICE_TOO_LARGE:
-				return __( 'Regular price has more than 8 digits before the decimal point', 'pricerules-woocommerce' );
+				return __( 'Regular price has more than 8 digits before the decimal point', 'pricerules-for-woocommerce' );
 			case self::DUPLICATE_SKU:
-				return __( 'Same SKU as an earlier product (ignoring case); the first one is exported', 'pricerules-woocommerce' );
+				return __( 'Same SKU as an earlier product (ignoring case); the first one is exported', 'pricerules-for-woocommerce' );
 			case self::NO_CODE:
-				return __( 'No customer code (the Customer ID setting gives nothing for this user)', 'pricerules-woocommerce' );
+				return __( 'No customer code (the Customer ID setting gives nothing for this user)', 'pricerules-for-woocommerce' );
 			case self::UNSAFE_CODE:
-				return __( 'Customer code starts with =, +, @, a tab or a line break (spreadsheet formula risk; codes are never changed)', 'pricerules-woocommerce' );
+				return __( 'Customer code starts with =, +, @, a tab or a line break (spreadsheet formula risk; codes are never changed)', 'pricerules-for-woocommerce' );
 			case self::NO_NAME:
-				return __( 'No company name and no display name', 'pricerules-woocommerce' );
+				return __( 'No company name and no display name', 'pricerules-for-woocommerce' );
 			case self::BAD_GROUP:
-				return __( 'Group contains a comma or is longer than 80 characters', 'pricerules-woocommerce' );
+				return __( 'Group contains a comma or is longer than 80 characters', 'pricerules-for-woocommerce' );
 			case self::DUPLICATE_CODE:
-				return __( 'Same customer code as an earlier customer (ignoring case); the first one is exported', 'pricerules-woocommerce' );
+				return __( 'Same customer code as an earlier customer (ignoring case); the first one is exported', 'pricerules-for-woocommerce' );
 		}
 		return $reason;
 	}

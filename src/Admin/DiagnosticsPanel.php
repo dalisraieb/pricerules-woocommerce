@@ -41,7 +41,7 @@ class DiagnosticsPanel {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		echo '<h2>' . esc_html__( 'Diagnostics', 'pricerules-woocommerce' ) . '</h2>';
+		echo '<h2>' . esc_html__( 'Diagnostics', 'pricerules-for-woocommerce' ) . '</h2>';
 		$this->render_counts();
 		$this->render_log();
 	}
@@ -51,7 +51,7 @@ class DiagnosticsPanel {
 	 */
 	private function render_counts(): void {
 		$counts = $this->stats->counts();
-		echo '<h3>' . esc_html__( 'Customers', 'pricerules-woocommerce' ) . '</h3><ul>';
+		echo '<h3>' . esc_html__( 'Customers', 'pricerules-for-woocommerce' ) . '</h3><ul>';
 		echo '<li>' . esc_html(
 			sprintf(
 				/* translators: %d: number of customers */
@@ -59,7 +59,7 @@ class DiagnosticsPanel {
 					'%d logged-in customer had no customer code (the "Customer ID" setting gave nothing), so WooCommerce prices were shown.',
 					'%d logged-in customers had no customer code (the "Customer ID" setting gave nothing), so WooCommerce prices were shown.',
 					$counts['no_mapping'],
-					'pricerules-woocommerce'
+					'pricerules-for-woocommerce'
 				),
 				$counts['no_mapping']
 			)
@@ -71,7 +71,7 @@ class DiagnosticsPanel {
 					'%d customer code was not found in PriceRules, so WooCommerce prices were shown.',
 					'%d customer codes were not found in PriceRules, so WooCommerce prices were shown.',
 					$counts['not_found'],
-					'pricerules-woocommerce'
+					'pricerules-for-woocommerce'
 				),
 				$counts['not_found']
 			)
@@ -80,7 +80,7 @@ class DiagnosticsPanel {
 			echo '<p class="description">' . esc_html(
 				sprintf(
 					/* translators: %s: date and time */
-					__( 'Each customer is counted once, since %s. Only a one-way hash of each customer is kept.', 'pricerules-woocommerce' ),
+					__( 'Each customer is counted once, since %s. Only a one-way hash of each customer is kept.', 'pricerules-for-woocommerce' ),
 					self::format_time( $counts['since'] )
 				)
 			) . '</p>';
@@ -95,17 +95,17 @@ class DiagnosticsPanel {
 		echo '<h3>' . esc_html(
 			sprintf(
 				/* translators: %d: maximum number of calls kept */
-				__( 'Last %d API calls', 'pricerules-woocommerce' ),
+				__( 'Last %d API calls', 'pricerules-for-woocommerce' ),
 				ApiLog::MAX_ENTRIES
 			)
 		) . '</h3>';
 		if ( ! $entries ) {
-			echo '<p>' . esc_html__( 'No API calls yet.', 'pricerules-woocommerce' ) . '</p>';
+			echo '<p>' . esc_html__( 'No API calls yet.', 'pricerules-for-woocommerce' ) . '</p>';
 			return;
 		}
 
 		echo '<table class="widefat striped" style="max-width:960px"><thead><tr>';
-		foreach ( array( __( 'Time', 'pricerules-woocommerce' ), __( 'Call', 'pricerules-woocommerce' ), __( 'Status', 'pricerules-woocommerce' ), __( 'Duration', 'pricerules-woocommerce' ), __( 'Lines', 'pricerules-woocommerce' ), __( 'Result', 'pricerules-woocommerce' ), __( 'Request ID', 'pricerules-woocommerce' ) ) as $heading ) {
+		foreach ( array( __( 'Time', 'pricerules-for-woocommerce' ), __( 'Call', 'pricerules-for-woocommerce' ), __( 'Status', 'pricerules-for-woocommerce' ), __( 'Duration', 'pricerules-for-woocommerce' ), __( 'Lines', 'pricerules-for-woocommerce' ), __( 'Result', 'pricerules-for-woocommerce' ), __( 'Request ID', 'pricerules-for-woocommerce' ) ) as $heading ) {
 			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
 		echo '</tr></thead><tbody>';
@@ -113,9 +113,9 @@ class DiagnosticsPanel {
 			$cells = array(
 				self::format_time( $entry['time'] ),
 				self::kind_label( $entry['kind'] ),
-				$entry['status'] > 0 ? (string) $entry['status'] : __( 'no response', 'pricerules-woocommerce' ),
+				$entry['status'] > 0 ? (string) $entry['status'] : __( 'no response', 'pricerules-for-woocommerce' ),
 				/* translators: %d: milliseconds */
-				sprintf( __( '%d ms', 'pricerules-woocommerce' ), $entry['duration_ms'] ),
+				sprintf( __( '%d ms', 'pricerules-for-woocommerce' ), $entry['duration_ms'] ),
 				(string) $entry['lines'],
 				$entry['result'],
 				$entry['request_id'],
@@ -127,7 +127,7 @@ class DiagnosticsPanel {
 			echo '</tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p class="description">' . esc_html__( 'No keys, customer codes, emails, SKUs or prices are kept. Details of each error are in WooCommerce → Status → Logs, source "pricerules".', 'pricerules-woocommerce' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'No keys, customer codes, emails, SKUs or prices are kept. Details of each error are in WooCommerce → Status → Logs, source "pricerules".', 'pricerules-for-woocommerce' ) . '</p>';
 	}
 
 	/**
@@ -138,11 +138,11 @@ class DiagnosticsPanel {
 	private static function kind_label( string $kind ): string {
 		switch ( $kind ) {
 			case ApiLog::KIND_TEST:
-				return __( 'Connection test', 'pricerules-woocommerce' );
+				return __( 'Connection test', 'pricerules-for-woocommerce' );
 			case ApiLog::KIND_LISTING:
-				return __( 'Listing prices', 'pricerules-woocommerce' );
+				return __( 'Listing prices', 'pricerules-for-woocommerce' );
 			default:
-				return __( 'Prices', 'pricerules-woocommerce' );
+				return __( 'Prices', 'pricerules-for-woocommerce' );
 		}
 	}
 

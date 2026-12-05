@@ -24,7 +24,7 @@ class Menu {
 	/**
 	 * Constructor.
 	 *
-	 * @param string $plugin_basename The plugin's basename (pricerules-woocommerce/pricerules-woocommerce.php).
+	 * @param string $plugin_basename The plugin's basename (pricerules-for-woocommerce/pricerules-for-woocommerce.php).
 	 */
 	public function __construct( private string $plugin_basename ) {}
 
@@ -55,7 +55,7 @@ class Menu {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return $links;
 		}
-		$settings = '<a href="' . esc_url( self::settings_url() ) . '">' . esc_html__( 'Settings', 'pricerules-woocommerce' ) . '</a>';
+		$settings = '<a href="' . esc_url( self::settings_url() ) . '">' . esc_html__( 'Settings', 'pricerules-for-woocommerce' ) . '</a>';
 		return array_merge( array( 'settings' => $settings ), $links );
 	}
 
@@ -65,8 +65,8 @@ class Menu {
 	public function add_submenu(): void {
 		add_submenu_page(
 			'woocommerce',
-			__( 'PriceRules', 'pricerules-woocommerce' ),
-			__( 'PriceRules', 'pricerules-woocommerce' ),
+			__( 'PriceRules', 'pricerules-for-woocommerce' ),
+			__( 'PriceRules', 'pricerules-for-woocommerce' ),
 			'manage_woocommerce',
 			self::SUBMENU_SLUG
 		);

@@ -38,7 +38,7 @@ class CurrencyGuard {
 		$expected = $this->settings->workspace_currency();
 		if ( '' === $expected ) {
 			return array(
-				self::NOT_CONFIGURED => __( 'Set the PriceRules workspace currency (WooCommerce → Settings → PriceRules). Until then no PriceRules prices are shown.', 'pricerules-woocommerce' ),
+				self::NOT_CONFIGURED => __( 'Set the PriceRules workspace currency (WooCommerce → Settings → PriceRules). Until then no PriceRules prices are shown.', 'pricerules-for-woocommerce' ),
 			);
 		}
 
@@ -49,7 +49,7 @@ class CurrencyGuard {
 		if ( $store !== $expected || $current !== $expected ) {
 			$problems[ self::MISMATCH ] = sprintf(
 				/* translators: 1: store currency, 2: PriceRules workspace currency */
-				__( 'The store currency (%1$s) is not the PriceRules workspace currency (%2$s). No PriceRules prices are shown.', 'pricerules-woocommerce' ),
+				__( 'The store currency (%1$s) is not the PriceRules workspace currency (%2$s). No PriceRules prices are shown.', 'pricerules-for-woocommerce' ),
 				$current !== $expected ? $current : $store,
 				$expected
 			);
@@ -59,7 +59,7 @@ class CurrencyGuard {
 		if ( $switchers ) {
 			$problems[ self::SWITCHER ] = sprintf(
 				/* translators: %s: plugin names */
-				__( 'A currency switcher is active (%s). PriceRules prices have no currency, so none are shown.', 'pricerules-woocommerce' ),
+				__( 'A currency switcher is active (%s). PriceRules prices have no currency, so none are shown.', 'pricerules-for-woocommerce' ),
 				implode( ', ', $switchers )
 			);
 		}

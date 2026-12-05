@@ -8,6 +8,7 @@
 namespace PriceRules\WooCommerce\Admin;
 
 use Closure;
+use PriceRules\WooCommerce\Api\ApiKey;
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Safety\CurrencyGuard;
 use PriceRules\WooCommerce\Settings\Settings;
@@ -29,9 +30,6 @@ class ConnectionTest {
 
 	/** The POST field holding the typed key. */
 	public const TYPED_KEY_FIELD = 'api_key';
-
-	/** Longest typed key accepted (real keys are 56 characters). */
-	public const MAX_KEY_LENGTH = 200;
 
 	public const STATUS_OK          = 'ok';
 	public const STATUS_REJECTED    = 'rejected';
@@ -66,11 +64,11 @@ class ConnectionTest {
 	public function handle(): void {
 		check_ajax_referer( self::ACTION );
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'pricerules-woocommerce' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'pricerules-for-woocommerce' ) ), 403 );
 			return;
 		}
 		// The nonce was checked above.
-		$typed = isset( $_POST[ self::TYPED_KEY_FIELD ] ) ? self::clean_key( sanitize_text_field( wp_unslash( $_POST[ self::TYPED_KEY_FIELD ] ) ) ) : '';
+		$typed = isset( $_POST[ self::TYPED_KEY_FIELD ] ) ? ApiKey::clean( sanitize_text_field( wp_unslash( $_POST[ self::TYPED_KEY_FIELD ] ) ) ) : '';
 		wp_send_json_success( $this->run( $typed ) );
 	}
 
@@ -81,7 +79,7 @@ class ConnectionTest {
 	 * @return array{status: string, tested: string, message: string}
 	 */
 	public function run( string $typed_key = '' ): array {
-		$typed_key = self::clean_key( $typed_key );
+		$typed_key = ApiKey::clean( $typed_key );
 		$saved_key = $this->settings->api_key();
 		// A typed key equal to the saved one is the saved key.
 		$typed  = '' !== $typed_key && $typed_key !== $saved_key;
@@ -89,7 +87,7 @@ class ConnectionTest {
 		$key    = $typed ? $typed_key : $saved_key;
 
 		if ( '' === $key ) {
-			return self::answer( self::STATUS_NO_KEY, $tested, __( 'No API key to test. Paste your key in the API key field, then click Test connection.', 'pricerules-woocommerce' ) );
+			return self::answer( self::STATUS_NO_KEY, $tested, __( 'No API key to test. Paste your key in the API key field, then click Test connection.', 'pricerules-for-woocommerce' ) );
 		}
 
 		$client = ( $this->make_client )( $key );
@@ -113,7 +111,7 @@ class ConnectionTest {
 	 */
 	private function describe( array $result, string $tested ): array {
 		$typed = self::TESTED_TYPED === $tested;
-		$save  = $typed ? ' ' . __( 'Click Save changes to keep this key.', 'pricerules-woocommerce' ) : '';
+		$save  = $typed ? ' ' . __( 'Click Save changes to keep this key.', 'pricerules-for-woocommerce' ) : '';
 
 		switch ( $result['status'] ) {
 			case Client::TEST_OK:
@@ -122,14 +120,14 @@ class ConnectionTest {
 					return self::answer(
 						self::STATUS_CURRENCY,
 						$tested,
-						__( 'PriceRules accepted the API key, but no PriceRules prices will be shown:', 'pricerules-woocommerce' ) . ' ' . implode( ' ', $problems ) . $save
+						__( 'PriceRules accepted the API key, but no PriceRules prices will be shown:', 'pricerules-for-woocommerce' ) . ' ' . implode( ' ', $problems ) . $save
 					);
 				}
-				$message = __( 'Connected. PriceRules accepted the API key and the store currency matches the workspace currency.', 'pricerules-woocommerce' );
+				$message = __( 'Connected. PriceRules accepted the API key and the store currency matches the workspace currency.', 'pricerules-for-woocommerce' );
 				if ( null !== $result['remaining'] ) {
 					$message .= ' ' . sprintf(
 						/* translators: %s: number of price resolutions left */
-						__( '%s resolutions left this period.', 'pricerules-woocommerce' ),
+						__( '%s resolutions left this period.', 'pricerules-for-woocommerce' ),
 						number_format( (float) $result['remaining'], 0, '.', ',' )
 					);
 				}
@@ -140,8 +138,8 @@ class ConnectionTest {
 					self::STATUS_REJECTED,
 					$tested,
 					$typed
-						? __( 'PriceRules rejected this key (401). Check that you copied the whole key from PriceRules under API keys.', 'pricerules-woocommerce' )
-						: __( 'PriceRules rejected the API key (401). Create a key in PriceRules under API keys, paste it above and save.', 'pricerules-woocommerce' )
+						? __( 'PriceRules rejected this key (401). Check that you copied the whole key from PriceRules under API keys.', 'pricerules-for-woocommerce' )
+						: __( 'PriceRules rejected the API key (401). Create a key in PriceRules under API keys, paste it above and save.', 'pricerules-for-woocommerce' )
 				);
 
 			case Client::TEST_UNREACHABLE:
@@ -150,7 +148,7 @@ class ConnectionTest {
 					$tested,
 					sprintf(
 						/* translators: %s: what went wrong, e.g. "timeout" or "HTTP 503" */
-						__( 'PriceRules could not be reached (%s). The key was not checked. Try again in a minute.', 'pricerules-woocommerce' ),
+						__( 'PriceRules could not be reached (%s). The key was not checked. Try again in a minute.', 'pricerules-for-woocommerce' ),
 						$result['http'] > 0 ? 'HTTP ' . $result['http'] . ( '' !== $result['code'] ? ' ' . $result['code'] : '' ) : $result['code']
 					)
 				);
@@ -160,8 +158,8 @@ class ConnectionTest {
 					self::STATUS_LIMITED,
 					$tested,
 					( 'MONTHLY_LIMIT_REACHED' === $result['code']
-						? __( 'PriceRules accepted the API key, but the workspace has used all its price resolutions for this period. Customers see WooCommerce prices until the period ends or the plan changes.', 'pricerules-woocommerce' )
-						: __( 'PriceRules accepted the API key, but too many requests were made in the last minute (429). Try again shortly.', 'pricerules-woocommerce' ) ) . $save
+						? __( 'PriceRules accepted the API key, but the workspace has used all its price resolutions for this period. Customers see WooCommerce prices until the period ends or the plan changes.', 'pricerules-for-woocommerce' )
+						: __( 'PriceRules accepted the API key, but too many requests were made in the last minute (429). Try again shortly.', 'pricerules-for-woocommerce' ) ) . $save
 				);
 		}
 
@@ -170,24 +168,11 @@ class ConnectionTest {
 			$tested,
 			sprintf(
 				/* translators: 1: HTTP status, 2: error code */
-				__( 'Unexpected answer from PriceRules (HTTP %1$d, %2$s). See WooCommerce → Status → Logs, source "pricerules".', 'pricerules-woocommerce' ),
+				__( 'Unexpected answer from PriceRules (HTTP %1$d, %2$s). See WooCommerce → Status → Logs, source "pricerules".', 'pricerules-for-woocommerce' ),
 				$result['http'],
 				'' !== $result['code'] ? $result['code'] : 'UNKNOWN'
 			)
 		);
-	}
-
-	/**
-	 * A key as it may be sent: no whitespace, printable ASCII only, bounded length; '' otherwise.
-	 *
-	 * @param string $key Submitted key.
-	 */
-	private static function clean_key( string $key ): string {
-		$key = (string) preg_replace( '/\s+/', '', $key );
-		if ( strlen( $key ) > self::MAX_KEY_LENGTH || 1 !== preg_match( '/^[\x21-\x7E]*$/', $key ) ) {
-			return '';
-		}
-		return $key;
 	}
 
 	/**
@@ -200,8 +185,8 @@ class ConnectionTest {
 	 */
 	private static function answer( string $status, string $tested, string $message ): array {
 		$which = self::TESTED_TYPED === $tested
-			? __( 'Tested the key you typed (not saved yet).', 'pricerules-woocommerce' )
-			: __( 'Tested the saved key.', 'pricerules-woocommerce' );
+			? __( 'Tested the key you typed (not saved yet).', 'pricerules-for-woocommerce' )
+			: __( 'Tested the saved key.', 'pricerules-for-woocommerce' );
 		return array(
 			'status'  => $status,
 			'tested'  => $tested,

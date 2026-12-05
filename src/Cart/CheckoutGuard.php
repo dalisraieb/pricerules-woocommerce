@@ -201,7 +201,7 @@ class CheckoutGuard {
 			);
 			$this->problems[ self::ERROR_PRICE_CHANGED ][] = sprintf(
 				/* translators: 1: product name, 2: price shown before, 3: current price */
-				__( 'The price of %1$s has changed from %2$s to %3$s. Your order has not been placed: please check your order and place it again.', 'pricerules-woocommerce' ),
+				__( 'The price of %1$s has changed from %2$s to %3$s. Your order has not been placed: please check your order and place it again.', 'pricerules-for-woocommerce' ),
 				wp_strip_all_tags( (string) $line['product']->get_name() ),
 				self::money( $shown ),
 				self::money( $expected )
@@ -215,7 +215,7 @@ class CheckoutGuard {
 	 * The message when prices can't be confirmed (block mode).
 	 */
 	public static function unavailable_message(): string {
-		return __( 'We couldn\'t confirm your prices right now, so your order has not been placed. Please try again in a few minutes.', 'pricerules-woocommerce' );
+		return __( 'We couldn\'t confirm your prices right now, so your order has not been placed. Please try again in a few minutes.', 'pricerules-for-woocommerce' );
 	}
 
 	/**

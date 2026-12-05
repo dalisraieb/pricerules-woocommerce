@@ -10,11 +10,28 @@ namespace PriceRules\WooCommerce\Api;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Masking and fingerprinting, so the key itself is never printed or used as a cache key.
+ * Checking, masking and fingerprinting, so the key itself is never printed or used as a cache key.
  */
 final class ApiKey {
 
+	/** Longest key accepted (real keys are 56 characters). */
+	public const MAX_LENGTH = 200;
+
 	private const PREFIX_PATTERN = '/^(pf_[a-z]+_)(.*)$/';
+
+	/**
+	 * A key as it may be sent and saved: whitespace removed, printable ASCII only, at most
+	 * MAX_LENGTH characters; '' otherwise.
+	 *
+	 * @param string $key Submitted key.
+	 */
+	public static function clean( string $key ): string {
+		$key = (string) preg_replace( '/\s+/', '', $key );
+		if ( strlen( $key ) > self::MAX_LENGTH || 1 !== preg_match( '/^[\x21-\x7E]*$/', $key ) ) {
+			return '';
+		}
+		return $key;
+	}
 
 	/**
 	 * The key as it may be shown: pf_live_1a2b••••9f0e. Short or unknown keys show only bullets.
