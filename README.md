@@ -5,10 +5,10 @@ Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own 
 
 ![The same product priced for a customer, an admin, a 10-unit order and a guest](assets/demo.gif)
 
-**Version 0.2.0.** Hand-tested with 0.1.0 (0.2.0 keeps its pricing code) on product pages, shop
-and category listings, the cart and the block checkout.
+**Version 0.2.0.** Hand-tested on 5 December 2026 on WooCommerce 11.3, WordPress 7.1 and PHP 8.2:
+the product page, shop listings, the cart (quantity break and coupon), the settings tab with
+"Test connection", and the export check.
 
-- WooCommerce 11.3 only, with WordPress 7.1 and PHP 8.2.
 - Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
 - Other WooCommerce versions, multisite and CDN page caches are untested.
 - **Not tested:** the classic (shortcode) checkout, card payment gateways, tag and search pages,
