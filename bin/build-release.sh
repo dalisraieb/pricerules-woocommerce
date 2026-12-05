@@ -2,8 +2,8 @@
 # Builds dist/pricerules-for-woocommerce-<version>.zip from a commit (default HEAD).
 #
 # The zip has one top-level folder, pricerules-for-woocommerce/, holding runtime files only: files
-# marked export-ignore in .gitattributes (tests, docs, assets, README.md, dev config, this script)
-# are left out, and vendor/ is never committed. Only committed files are packaged: uncommitted changes are not.
+# marked export-ignore in .gitattributes (tests, docs, assets/ except assets/js/, README.md, dev
+# config, this script) are left out, and vendor/ is never committed. No images ship. Only committed files are packaged: uncommitted changes are not.
 #
 # Usage: bin/build-release.sh [commit]
 # Tags nothing and publishes nothing.
@@ -45,14 +45,17 @@ while IFS= read -r path; do
 		*) fail "outside the $slug/ folder: $path" ;;
 	esac
 	case "${path#"$slug"/}" in
+		# The admin script: the only thing under assets/ that ships.
+		assets/ | assets/js/ | assets/js/*.js) ;;
 		tests/* | docs/* | assets/* | vendor/* | bin/* | .github/* | node_modules/* | \
 			composer.json | composer.lock | phpunit.xml.dist | phpcs.xml.dist | \
-			.gitignore | .gitattributes | README.md | *.zip | .env*)
+			.gitignore | .gitattributes | README.md | *.zip | .env* | \
+			*.gif | *.png | *.jpg | *.jpeg | *.webp | *.svg)
 			fail "not a runtime file: $path" ;;
 	esac
 done <<<"$listing"
 
-for required in "$slug.php" uninstall.php readme.txt LICENSE src/Plugin.php; do
+for required in "$slug.php" uninstall.php readme.txt LICENSE src/Plugin.php assets/js/admin.js; do
 	grep -qxF "$slug/$required" <<<"$listing" || fail "missing: $required"
 done
 

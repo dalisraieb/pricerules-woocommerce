@@ -30,6 +30,9 @@ class ExportScreen {
 	public const DOWNLOAD = 'pricerules_wc_export';
 	public const PREVIEW  = 'pricerules_wc_export_preview';
 
+	/** The export box's element ID; the button, result and downloads IDs add a suffix to it. */
+	public const BOX = 'pricerules-wc-export';
+
 	/** Download names, by file parameter. */
 	public const FILES = array(
 		'products'          => 'products.csv',
@@ -150,7 +153,7 @@ class ExportScreen {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		$box = 'pricerules-wc-export';
+		$box = self::BOX;
 		?>
 		<div id="<?php echo esc_attr( $box ); ?>" style="max-width:960px">
 			<p><?php esc_html_e( 'Download your products and customers as products.csv and customers.csv, ready for the PriceRules Import page. Import products and customers before pricing rules. Nothing in your store changes, and the files are not kept on the server.', 'pricerules-for-woocommerce' ); ?></p>
@@ -204,7 +207,6 @@ class ExportScreen {
 			</p>
 		</div>
 		<?php
-		wp_print_inline_script_tag( self::script( $box, array_keys( $this->datasets ) ) );
 	}
 
 	/**
@@ -423,31 +425,16 @@ class ExportScreen {
 	}
 
 	/**
-	 * The box's script: counts each file in steps, shows the lines as text (never as HTML), then
-	 * shows the download buttons. A skipped-rows button is shown only for a file with skipped rows
-	 * (hidden attribute and display, since WordPress's .button CSS overrides the attribute).
+	 * What assets/js/admin.js needs for the export check: element IDs and the kinds to count.
 	 *
-	 * @param string   $box   Box element ID.
-	 * @param string[] $kinds Kinds, in order.
+	 * @return array{button: string, result: string, downloads: string, kinds: string[]}
 	 */
-	public static function script( string $box, array $kinds ): string {
-		return sprintf(
-			'(function(){var b=document.getElementById(%1$s),o=document.getElementById(%2$s),d=document.getElementById(%3$s),kinds=%4$s;'
-			. 'if(!b||!o||!d||!window.fetch){return;}'
-			. 'function show(lines,el){el.textContent="";lines.forEach(function(t){var p=document.createElement("p");p.textContent=t;el.appendChild(p);});}'
-			. 'function fail(m){show([m||b.dataset.failed],o);o.style.color="#b32d2e";b.disabled=false;}'
-			. 'b.addEventListener("click",function(){b.disabled=true;d.hidden=true;o.style.color="";o.textContent="";var done=[],i=0;'
-			. 'function step(page){var f=new FormData();f.append("action",b.dataset.action);f.append("_ajax_nonce",b.dataset.nonce);f.append("kind",kinds[i]);f.append("page",page);'
-			. 'fetch(b.dataset.url,{method:"POST",credentials:"same-origin",body:f}).then(function(r){return r.json();}).then(function(j){'
-			. 'if(!j||!j.success){fail(j&&j.data&&j.data.message);return;}var r=j.data;'
-			. 'if(!r.done){show(done.concat(r.lines),o);step(r.next);return;}'
-			. 'done=done.concat(r.lines);var s=d.querySelector("[data-file=\'"+r.kind+"-skipped\']");if(s){s.hidden=r.skipped<1;s.style.display=r.skipped<1?"none":"";}'
-			. 'if(++i<kinds.length){show(done,o);step(1);return;}show(done,o);d.hidden=false;b.disabled=false;'
-			. '}).catch(function(){fail();});}step(1);});})();',
-			wp_json_encode( $box . '-check' ),
-			wp_json_encode( $box . '-result' ),
-			wp_json_encode( $box . '-downloads' ),
-			wp_json_encode( array_values( $kinds ) )
+	public function script_config(): array {
+		return array(
+			'button'    => self::BOX . '-check',
+			'result'    => self::BOX . '-result',
+			'downloads' => self::BOX . '-downloads',
+			'kinds'     => array_values( array_map( 'strval', array_keys( $this->datasets ) ) ),
 		);
 	}
 }

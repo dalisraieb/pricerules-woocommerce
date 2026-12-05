@@ -78,11 +78,6 @@ class ExportScreenTest extends TestCase {
 		Functions\when( 'add_query_arg' )->alias( fn( $args, $url ) => $url . '?' . http_build_query( $args ) );
 		Functions\when( 'wp_nonce_url' )->alias( fn( $url, $action ) => $url . '&_wpnonce=nonce-' . $action );
 		Functions\when( 'wp_create_nonce' )->alias( fn( $action ) => 'nonce-' . $action );
-		Functions\when( 'wp_print_inline_script_tag' )->alias(
-			function ( $js ) {
-				echo '<script>' . $js . '</script>'; // phpcs:ignore
-			}
-		);
 		Functions\expect( 'update_option' )->never();
 		Functions\expect( 'update_user_meta' )->never();
 		$_GET  = array();
@@ -359,9 +354,30 @@ class ExportScreenTest extends TestCase {
 		foreach ( array_keys( ExportScreen::FILES ) as $file ) {
 			$this->assertStringContainsString( 'file=' . $file . '&_wpnonce=nonce-' . ExportScreen::DOWNLOAD, $html );
 		}
+		$this->assertStringNotContainsString( '<script', $html, 'The script is enqueued, not printed inline.' );
+		foreach ( array( '-check', '-result', '-downloads' ) as $suffix ) {
+			$this->assertStringContainsString( 'id="' . ExportScreen::BOX . $suffix . '"', $html );
+		}
 		// The script shows results as text, never as HTML.
-		$this->assertStringContainsString( 'textContent', $html );
-		$this->assertStringNotContainsString( 'innerHTML', $html );
+		$script = self::admin_js();
+		$this->assertStringContainsString( 'p.textContent = t;', $script );
+		$this->assertStringNotContainsString( 'innerHTML', $script );
+	}
+
+	private static function admin_js(): string {
+		return (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/js/admin.js' );
+	}
+
+	public function test_the_script_config_names_the_elements_and_the_kinds_in_order(): void {
+		$this->assertSame(
+			array(
+				'button'    => 'pricerules-wc-export-check',
+				'result'    => 'pricerules-wc-export-result',
+				'downloads' => 'pricerules-wc-export-downloads',
+				'kinds'     => array( 'products', 'customers' ),
+			),
+			$this->screen()->script_config()
+		);
 	}
 
 	public function test_skipped_rows_buttons_start_hidden_and_show_only_when_rows_were_skipped(): void {
@@ -377,6 +393,8 @@ class ExportScreenTest extends TestCase {
 			$this->assertDoesNotMatchRegularExpression( '/data-file="' . $file . '"\s+hidden/', $html );
 		}
 		// The check hides a file's skipped-rows button when nothing was skipped, and shows it otherwise.
-		$this->assertStringContainsString( 's.hidden=r.skipped<1;s.style.display=r.skipped<1?"none":"";', $html );
+		$script = self::admin_js();
+		$this->assertStringContainsString( "d.querySelector( '[data-file=\"' + r.kind + '-skipped\"]' )", $script );
+		$this->assertMatchesRegularExpression( "/s\.hidden = r\.skipped < 1;\s*s\.style\.display = r\.skipped < 1 \? 'none' : '';/", $script );
 	}
 }

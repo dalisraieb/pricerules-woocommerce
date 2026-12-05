@@ -24,6 +24,9 @@ class SettingsPage {
 	public const TEST_FIELD_TYPE = 'pricerules_test_connection';
 	public const CLEAR_KEY       = 'pricerules_wc_api_key_clear';
 
+	/** The Test connection button's element ID; its answer goes in "<ID>-result". */
+	public const TEST_BUTTON_ID = 'pricerules-wc-test-connection';
+
 	/** Where rules are managed. */
 	public const APP_URL = 'https://pricerules.app';
 
@@ -337,12 +340,12 @@ class SettingsPage {
 	/**
 	 * Render the "Test connection" button. It tests the key typed in the API key field, or the saved
 	 * key when the field is empty (admin-ajax, one API call), and shows the plain-text answer.
-	 * Nothing is saved: the typed key goes only in that request.
+	 * Nothing is saved: the typed key goes only in that request. The script is assets/js/admin.js.
 	 *
 	 * @param array<string, mixed> $field Field definition.
 	 */
 	public function render_test_connection_field( $field ): void {
-		$button_id = 'pricerules-wc-test-connection';
+		$button_id = self::TEST_BUTTON_ID;
 		$result_id = $button_id . '-result';
 		?>
 		<tr valign="top">
@@ -364,28 +367,18 @@ class SettingsPage {
 			</td>
 		</tr>
 		<?php
-		wp_print_inline_script_tag( self::test_connection_script( $button_id, $result_id ) );
 	}
 
 	/**
-	 * The button's script: one POST to admin-ajax with the typed key, if any; the answer shown as
-	 * text (never as HTML). The field itself is left as it is.
+	 * What assets/js/admin.js needs for the button: element IDs and the POST field for the typed key.
 	 *
-	 * @param string $button_id Button element ID.
-	 * @param string $result_id Result element ID.
+	 * @return array{button: string, result: string, keyField: string}
 	 */
-	public static function test_connection_script( string $button_id, string $result_id ): string {
-		return sprintf(
-			'(function(){var b=document.getElementById(%1$s),o=document.getElementById(%2$s);if(!b||!o||!window.fetch){return;}'
-			. 'b.addEventListener("click",function(){var f=new FormData();f.append("action",b.dataset.action);f.append("_ajax_nonce",b.dataset.nonce);'
-			. 'var k=document.getElementById(b.dataset.keyField),v=k?k.value.replace(/\\s+/g,""):"";if(v){f.append(%3$s,v);}'
-			. 'b.disabled=true;o.style.color="";o.textContent=b.dataset.testing;'
-			. 'fetch(b.dataset.url,{method:"POST",credentials:"same-origin",body:f}).then(function(r){return r.json();}).then(function(j){'
-			. 'var d=j&&j.data?j.data:{};o.textContent=d.message||b.dataset.failed;o.style.color=j&&j.success&&"ok"===d.status?"#008a20":"#b32d2e";'
-			. '}).catch(function(){o.textContent=b.dataset.failed;o.style.color="#b32d2e";}).finally(function(){b.disabled=false;});});})();',
-			wp_json_encode( $button_id ),
-			wp_json_encode( $result_id ),
-			wp_json_encode( ConnectionTest::TYPED_KEY_FIELD )
+	public static function script_config(): array {
+		return array(
+			'button'   => self::TEST_BUTTON_ID,
+			'result'   => self::TEST_BUTTON_ID . '-result',
+			'keyField' => ConnectionTest::TYPED_KEY_FIELD,
 		);
 	}
 

@@ -374,8 +374,9 @@ bin/build-release.sh          # from HEAD; or bin/build-release.sh <commit>
 
 It writes `dist/pricerules-for-woocommerce-<version>.zip` with one top-level folder,
 `pricerules-for-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
-`readme.txt`, `LICENSE`). Tests, docs, `assets/`, `README.md`, dev config, this script and
-`vendor/` are left out (`export-ignore` in `.gitattributes`). It stops if the header version,
+`assets/js/`, `readme.txt`, `LICENSE`). Tests, docs, the rest of `assets/` (the demo GIF and any
+README images), `README.md`, dev config, this script and `vendor/` are left out (`export-ignore` in
+`.gitattributes`). It stops if the header version,
 `PRICERULES_WC_VERSION` and the readme's stable tag differ, and packages committed files only. It
 tags and publishes nothing.
 
@@ -384,9 +385,10 @@ Layout:
 | Path | Role |
 | --- | --- |
 | `pricerules-for-woocommerce.php` | Plugin header, autoload, HPOS declaration, boot |
-| `uninstall.php` | Removes options, transients and logs when the plugin is deleted |
+| `uninstall.php` | Removes options, transients and logs when the plugin is deleted (nothing while another copy is installed) |
+| `assets/js/admin.js` | Settings tab script: Test connection button, export check |
 | `bin/build-release.sh` | Builds the release zip |
-| `src/Api/` | `Client` (one call, 2.5 s, circuit breaker), `PriceQuote`, `ApiKey` (mask, fingerprint) |
+| `src/Api/` | `Client` (one call, 2.5 s, circuit breaker), `PriceQuote`, `ApiKey` (check, mask, fingerprint) |
 | `src/Pricing/` | `ProductPriceFilter` (product page), `ListingPriceFilter` (shop, category, shortcodes, blocks, related products), `PriceProvider`, `PriceCache`, `SalePriceGuard` |
 | `src/Cart/` | `CartPricing` (cart lines, reason note, last-seen prices), `CheckoutGuard` (order placement) |
 | `src/Order/` | `OrderLineMeta` (admin-only line item meta) |
@@ -394,7 +396,7 @@ Layout:
 | `src/Diagnostics/` | `ApiLog` (last 100 calls), `CustomerStats` (unmapped and unknown customers), `BasePriceMonitor` |
 | `src/Settings/` | Options and the settings tab |
 | `src/Customer/` | WordPress user → PriceRules `customer_id` |
-| `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel`, `ExportScreen` (export box, check, downloads) |
+| `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel`, `ExportScreen` (export box, check, downloads), `AdminScript` (enqueues `admin.js` on the settings tab) |
 | `src/Export/` | `ProductExport`, `CustomerExport` (rows and skips, in batches), `Exporter` (stream and count), `Run` (repeats, counts), `BasePrice`, `Csv` |
 | `src/Http/PageCache.php` | `DONOTCACHEPAGE` + `nocache_headers()`, `X-PriceRules: applied`, the output buffer for late listings |
 | `tests/Unit/` | One test file per safety rule |
