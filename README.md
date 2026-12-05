@@ -3,8 +3,17 @@
 Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own prices from the
 [PriceRules](https://pricerules.app) API.
 
-**Version 0.1.0.** Tested on WooCommerce 11.3, WordPress 7.1 and PHP 8.2. Requires WordPress 6.4+,
-WooCommerce 8.2+ and PHP 8.1+.
+![The same product priced for a customer, an admin, a 10-unit order and a guest](assets/demo.gif)
+
+**Version 0.1.0.** Hand-tested on product pages, shop and category listings, the cart and the
+block checkout.
+
+- WooCommerce 11.3 only, with WordPress 7.1 and PHP 8.2.
+- Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
+- Other WooCommerce versions, multisite and CDN page caches are untested.
+- **Not tested:** the classic (shortcode) checkout, card payment gateways, and shortcodes, product
+  blocks, related products, upsells and cross-sells. Variable products on listings show the
+  store's price range.
 
 - [Quick start](#quick-start)
 - [What is priced where](#what-is-priced-where)
@@ -363,10 +372,10 @@ bin/build-release.sh          # from HEAD; or bin/build-release.sh <commit>
 
 It writes `dist/pricerules-woocommerce-<version>.zip` with one top-level folder,
 `pricerules-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
-`readme.txt`, `LICENSE`). Tests, docs, dev config, this script and `vendor/` are left out
-(`export-ignore` in `.gitattributes`). It stops if the header version, `PRICERULES_WC_VERSION` and
-the readme's stable tag differ, and packages committed files only. It tags and publishes
-nothing.
+`readme.txt`, `LICENSE`). Tests, docs, `assets/`, `README.md`, dev config, this script and
+`vendor/` are left out (`export-ignore` in `.gitattributes`). It stops if the header version,
+`PRICERULES_WC_VERSION` and the readme's stable tag differ, and packages committed files only. It
+tags and publishes nothing.
 
 Layout:
 
