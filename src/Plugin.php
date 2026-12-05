@@ -13,6 +13,7 @@ use PriceRules\WooCommerce\Admin\DiagnosticsPanel;
 use PriceRules\WooCommerce\Admin\ExportScreen;
 use PriceRules\WooCommerce\Admin\Menu;
 use PriceRules\WooCommerce\Admin\Notices;
+use PriceRules\WooCommerce\Admin\PrivacyPolicy;
 use PriceRules\WooCommerce\Api\ApiKey;
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Cart\CartPricing;
@@ -116,6 +117,7 @@ final class Plugin {
 			);
 			$export->register();
 			( new AdminScript( PRICERULES_WC_FILE, $export ) )->register();
+			( new PrivacyPolicy() )->register();
 			return;
 		}
 

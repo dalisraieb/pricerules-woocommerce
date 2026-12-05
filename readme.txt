@@ -112,6 +112,7 @@ On WooCommerce → Settings → PriceRules, under Export for PriceRules, click "
 * The settings tab's scripts are now a file loaded only on that tab.
 * An API key with characters "Test connection" would refuse is no longer saved; the settings screen says why and keeps the previous key.
 * Works on WordPress 6.4 (a PHP 8.1 function WordPress only provides from 6.5 is no longer used).
+* Suggested text for your privacy policy, under Settings → Privacy → Policy Guide.
 * readme: an External services section listing exactly what is sent to PriceRules, and when.
 
 = 0.1.0 =
