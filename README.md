@@ -49,14 +49,14 @@ prices.
 
 | Where | PriceRules price | Status | Notes |
 | --- | --- | --- | --- |
-| Product page | Yes, quantity 1 | hand-tested | Simple products and each variation of a variable product, in one request. |
-| Cart | Yes, at the line's quantity | hand-tested | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
-| Block checkout | Yes, confirmed again | hand-tested | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
+| Product page | Yes, quantity 1 | hand-tested (0.2.0) | Simple products and each variation of a variable product, in one request. |
+| Cart | Yes, at the line's quantity | hand-tested (0.2.0) | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
+| Block checkout | Yes, confirmed again | hand-tested with 0.1.0; 0.2.0 pricing code unchanged | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
 | Classic (shortcode) checkout | Yes, confirmed again | not hand-tested | Same as the block checkout. |
-| Shop and category pages | Yes, simple products, quantity 1 | hand-tested | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
+| Shop and category pages | Yes, simple products, quantity 1 | hand-tested (0.2.0) | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
 | Tag and search pages, `[products]` and other product shortcodes, product blocks, related products, upsells, cross-sells | Yes, simple products, quantity 1 | not hand-tested | Same as shop and category pages. |
-| Orders | Recorded | hand-tested | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
-| Export (`products.csv`, `customers.csv`) | No | hand-tested (variable-product export not tested) | Read-only and no API call: `base_price` is the WooCommerce regular price. |
+| Orders | Recorded | hand-tested with 0.1.0; 0.2.0 pricing code unchanged | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
+| Export (`products.csv`, `customers.csv`) | No | hand-tested with 0.1.0 (full round trip); 0.2.0: export check only; variable-product export not tested | Read-only and no API call: `base_price` is the WooCommerce regular price. |
 | Price sorting, price filter, older All Products block, AJAX product lists | No | – | See [Known limits](#known-limits). |
 
 ## Plans and resolutions
