@@ -99,6 +99,33 @@ class SettingsPageTest extends TestCase {
 		$this->assertSame( Settings::DEFAULT_CACHE_TTL, Settings::clamp_ttl( 'abc' ) );
 	}
 
+	public function test_listing_settings_default_to_on_and_48(): void {
+		$this->options = array();
+		$settings      = new Settings();
+
+		$this->assertTrue( $settings->listing_prices() );
+		$this->assertSame( 48, $settings->listing_limit() );
+
+		$this->options[ Settings::LISTING_PRICES ] = 'no';
+		$this->assertFalse( $settings->listing_prices() );
+	}
+
+	public function test_the_listing_limit_is_clamped(): void {
+		$this->assertSame( Settings::MIN_LISTING_LIMIT, Settings::clamp_listing_limit( '0' ) );
+		$this->assertSame( Settings::MAX_LISTING_LIMIT, Settings::clamp_listing_limit( 100000 ) );
+		$this->assertSame( Settings::DEFAULT_LISTING_LIMIT, Settings::clamp_listing_limit( 'abc' ) );
+		$this->assertSame( 12, Settings::clamp_listing_limit( '12' ) );
+	}
+
+	public function test_the_listing_settings_are_on_the_settings_tab(): void {
+		$fields = array_column( ( new SettingsPage( new Settings() ) )->fields(), null, 'id' );
+
+		$this->assertSame( 'Show PriceRules prices on shop and category pages', $fields[ Settings::LISTING_PRICES ]['desc'] );
+		$this->assertSame( 'yes', $fields[ Settings::LISTING_PRICES ]['default'] );
+		$this->assertSame( '48', $fields[ Settings::LISTING_LIMIT ]['default'] );
+		$this->assertStringContainsString( 'Variable products', $fields[ Settings::LISTING_PRICES ]['desc_tip'] );
+	}
+
 	public function test_defaults_are_safe(): void {
 		$this->options = array();
 		$settings      = new Settings();

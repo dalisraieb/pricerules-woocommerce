@@ -11,6 +11,7 @@ use Brain\Monkey\Functions;
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Cart\CartPricing;
 use PriceRules\WooCommerce\Customer\CustomerResolver;
+use PriceRules\WooCommerce\Http\PageCache;
 use PriceRules\WooCommerce\Logger;
 use PriceRules\WooCommerce\Pricing\PriceCache;
 use PriceRules\WooCommerce\Pricing\PriceProvider;
@@ -84,13 +85,13 @@ abstract class CartTestCase extends TestCase {
 		Functions\when( 'current_user_can' )->justReturn( $admin );
 	}
 
-	protected function cart_pricing(): CartPricing {
+	protected function cart_pricing( ?PageCache $page_cache = null ): CartPricing {
 		$settings = new Settings();
 		$detector = new ConflictDetector();
 		$gate     = new Gate( $settings, $detector, new CurrencyGuard( $settings, $detector ), new CustomerResolver( $settings ) );
 		$logger   = new Logger();
 		$provider = new PriceProvider( new Client( self::API_KEY, $logger, 'https://api.test/v1' ), new PriceCache( 'scope', 300 ) );
-		return new CartPricing( $gate, $provider, new SalePriceGuard( $logger ), $settings );
+		return new CartPricing( $gate, $provider, new SalePriceGuard( $logger ), $settings, null, $page_cache );
 	}
 
 	/**

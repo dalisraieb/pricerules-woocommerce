@@ -21,6 +21,7 @@ use PriceRules\WooCommerce\Safety\Gate;
 use PriceRules\WooCommerce\Settings\Settings;
 use PriceRules\WooCommerce\Tests\Support\CartTestCase;
 use PriceRules\WooCommerce\Tests\Support\FakeProduct;
+use PriceRules\WooCommerce\Tests\Support\RecordingPageCache;
 use Brain\Monkey\Functions;
 
 class CartPricingTest extends CartTestCase {
@@ -59,6 +60,34 @@ class CartPricingTest extends CartTestCase {
 		$this->assertSame( Client::TIMEOUT, $this->requests[0][1]['timeout'] );
 		$this->assertSame( '8', $this->price_of( $pricing, $cart, 'a' ) );
 		$this->assertSame( '2.5', $this->price_of( $pricing, $cart, 'b' ) );
+	}
+
+	public function test_a_priced_cart_sends_the_applied_header(): void {
+		$this->responses[] = self::http( 200, self::resolve_body( array( self::qitem( 'BOLT-10', 8.0, 1 ) ) ) );
+		$page_cache        = new RecordingPageCache();
+
+		$this->cart_pricing( $page_cache )->apply( $this->cart( array( 'a' => array( 10, 1 ) ) ) );
+
+		$this->assertSame( array( 'X-PriceRules: applied' ), $page_cache->headers );
+	}
+
+	public function test_a_cart_without_a_pricerules_price_has_no_applied_header(): void {
+		$this->responses[] = self::http( 200, self::resolve_body( array( self::qitem( 'BOLT-10', 10.0, 1, 'NO_RULE' ) ) ) );
+		$page_cache        = new RecordingPageCache();
+
+		$this->cart_pricing( $page_cache )->apply( $this->cart( array( 'a' => array( 10, 1 ) ) ) );
+
+		$this->assertSame( array(), $page_cache->headers );
+	}
+
+	public function test_a_guest_cart_has_no_applied_header(): void {
+		$this->login( 0 );
+		$page_cache = new RecordingPageCache();
+
+		$this->cart_pricing( $page_cache )->apply( $this->cart( array( 'a' => array( 10, 1 ) ) ) );
+
+		$this->assertSame( array(), $this->requests );
+		$this->assertSame( array(), $page_cache->headers );
 	}
 
 	public function test_lines_without_a_sku_are_skipped_and_keep_their_price(): void {

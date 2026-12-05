@@ -10,6 +10,7 @@ namespace PriceRules\WooCommerce\Cart;
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Api\PriceQuote;
 use PriceRules\WooCommerce\Diagnostics\BasePriceMonitor;
+use PriceRules\WooCommerce\Http\PageCache;
 use PriceRules\WooCommerce\Pricing\PriceProvider;
 use PriceRules\WooCommerce\Pricing\SalePriceGuard;
 use PriceRules\WooCommerce\Safety\Gate;
@@ -85,13 +86,15 @@ class CartPricing {
 	 * @param SalePriceGuard        $sale     Sale price guard.
 	 * @param Settings              $settings Settings.
 	 * @param BasePriceMonitor|null $base_prices Compares PriceRules base prices with regular prices.
+	 * @param PageCache|null        $page_cache  Sends "X-PriceRules: applied" when a line gets a PriceRules price.
 	 */
 	public function __construct(
 		private Gate $gate,
 		private PriceProvider $provider,
 		private SalePriceGuard $sale,
 		private Settings $settings,
-		private ?BasePriceMonitor $base_prices = null
+		private ?BasePriceMonitor $base_prices = null,
+		private ?PageCache $page_cache = null
 	) {
 		$this->objects = new WeakMap();
 	}
@@ -187,6 +190,7 @@ class CartPricing {
 
 			if ( $applied ) {
 				$this->objects[ $entry['product'] ] = array( 'price' => $price );
+				$this->page_cache?->mark_applied();
 			}
 		}
 

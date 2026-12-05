@@ -219,6 +219,25 @@ treated as a failure), total timeout 2.5 s, no retries.
 - Any error, timeout or unexpected body: WooCommerce's own price shows and the problem is logged.
   Product pages **fail open**.
 
+### Listings
+
+- Shop, category, tag and search pages, product shortcodes, product blocks, related products,
+  upsells and cross-sells: one request per listing, before its products render, quantity 1, with
+  the listing's products de-duplicated by SKU. Normally one request per page; a page with several
+  listings (for example a category page plus related products) makes one per listing, and a
+  listing already priced on that page view is not asked again.
+- At most `listing_limit` products (default 48, 1–500, never more than the API's 500 per request)
+  are priced per page view; the rest show store prices. Variable, variation and grouped products
+  and products without a SKU are not sent. Each line sent is one resolution, unless cached
+  (same per-customer cache as product pages).
+- Failures keep store prices (fail open), as on product pages; after a failure the pause applies
+  to the rest of the page, so a second listing on the same page doesn't wait again.
+- The call log records these calls as kind `listing` ("Listing prices"): duration, line count,
+  result, `X-Request-Id`. No SKUs or prices.
+- A page where any price was applied gets `DONOTCACHEPAGE`, no-cache headers and
+  `X-PriceRules: applied` (also on product pages, cart and checkout; never for guests or when
+  nothing was applied).
+
 ### Cart
 
 - On `woocommerce_before_calculate_totals`: one request for every cart line with a SKU, each at its
