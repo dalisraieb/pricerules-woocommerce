@@ -30,17 +30,45 @@ PriceRules keeps your customer-specific prices (contract prices, group discounts
 * Diagnostics: the last 100 API calls (time, status, duration, line count; no keys or customer data) and how many customers had no customer code.
 * Find the settings from the Plugins page ("Settings") or WooCommerce → PriceRules.
 
-= External service =
+== External services ==
 
-This plugin sends requests to the PriceRules API (https://pricerules.app/api/v1) when a logged-in customer views a product page, a page listing products (shop, category, search, related products, …) or the cart, or places an order. Each request contains your API key, the customer ID chosen in the settings (by default the WordPress user ID; the email address only if you choose it) and the product SKUs with quantities. Nothing is sent for guests. "Test connection" sends one request with your API key and a made-up SKU, without any customer ID. PriceRules terms: https://pricerules.app/terms. Privacy policy: https://pricerules.app/privacy
+This plugin connects to the PriceRules API (https://pricerules.app/api/v1), run by PriceRules, to get the prices you set up in your PriceRules workspace for each logged-in customer. The plugin has no prices of its own: without the service it changes nothing.
+
+When it sends data:
+
+* When a logged-in customer views a product page, a page listing products (shop, category, tag, attribute and search pages, the [products] shortcode and other product shortcodes, product blocks such as Product Collection, related products, upsells, cross-sells) or the cart, unless the price is already cached (300 seconds by default). The cart is priced whenever WooCommerce works out its totals: on the cart and checkout pages and when products are added.
+* When a logged-in customer places an order, to confirm the prices once more (this request is never answered from the cache).
+* When an administrator clicks "Test connection" on the settings tab.
+
+Nothing is sent for guests, while the plugin is switched off, when no API key is saved, or while a safety check stops PriceRules prices (another pricing plugin, a currency mismatch or a currency switcher). Nothing is sent for a customer with no customer ID, or for products without a SKU. Nothing is sent on activation or in the background. While test mode is on, only administrators' views send requests.
+
+What each request contains:
+
+* Your PriceRules API key, in the Authorization header.
+* The customer ID chosen in the settings: the WordPress user ID (default), a customer code from a user meta field, or the customer's email address if you choose that option. A developer can change it with the pricerules_wc_customer_id filter.
+* The SKU and quantity of each product being priced (up to 500 per request), and the pricing mode ("business").
+* The plugin's name and version, in the User-Agent header ("pricerules-woocommerce/" and the version number). Like any web request, it also reveals your server's IP address.
+
+"Test connection" sends the API key typed in the field (or the saved key if the field is empty) and one made-up SKU (pricerules-connection-test), with no customer ID.
+
+The plugin does not send customer names, addresses, order totals or payment details. The products.csv and customers.csv export files are downloaded to your computer; the plugin never sends them to PriceRules.
+
+PriceRules Terms of Service: https://pricerules.app/terms
+PriceRules Privacy Policy: https://pricerules.app/privacy
 
 == Installation ==
 
-1. Upload the plugin zip (Plugins → Add New Plugin → Upload Plugin) and activate it. WooCommerce must be active.
+1. In WordPress, go to Plugins → Add New Plugin, search for "PriceRules for WooCommerce", click Install Now, then Activate. WooCommerce must be active.
 2. On WooCommerce → Settings → PriceRules, under Export for PriceRules, download products.csv and customers.csv and import them in PriceRules (products first), then create your pricing rules.
 3. Paste your API key, click "Test connection", choose your workspace currency and what is sent as the customer ID, and save.
 4. Tick "Enable". Leave test mode on and check a product page, a shop page and the cart as an administrator whose customer ID exists in PriceRules.
 5. Turn test mode off and save. Customers now see their prices.
+
+To install from a ZIP file instead (for example a GitHub release), replace step 1: go to Plugins → Add New Plugin → Upload Plugin, choose pricerules-for-woocommerce-0.2.0.zip, click Install Now, then Activate.
+
+= Upgrading from 0.1.0 =
+
+Version 0.1.0 was installed from GitHub in a folder named pricerules-woocommerce. Deactivate it, delete that folder with a file manager or FTP (not from the Plugins screen: deleting 0.1.0 there also deletes its settings), then install this version. Your settings carry over.
 
 == Frequently Asked Questions ==
 
@@ -78,6 +106,14 @@ On WooCommerce → Settings → PriceRules, under Export for PriceRules, click "
 
 == Changelog ==
 
+= 0.2.0 =
+* The plugin folder, main file and text domain are now pricerules-for-woocommerce, ready for WordPress.org. Settings, order data and hooks keep their names, so nothing is lost.
+* Deleting the plugin keeps all data while another copy of it is still installed.
+* The settings tab's scripts are now a file loaded only on that tab.
+* An API key with characters "Test connection" would refuse is no longer saved; the settings screen says why and keeps the previous key.
+* Works on WordPress 6.4 (a PHP 8.1 function WordPress only provides from 6.5 is no longer used).
+* readme: an External services section listing exactly what is sent to PriceRules, and when.
+
 = 0.1.0 =
 * First release.
 * Customer prices from PriceRules on product pages, shop and category pages, shortcodes, product blocks, related products, upsells and cross-sells, in the cart and at checkout, for logged-in customers.
@@ -86,3 +122,8 @@ On WooCommerce → Settings → PriceRules, under Export for PriceRules, click "
 * Test connection, diagnostics, number format and base price warnings.
 * Export of products.csv and customers.csv for the PriceRules import.
 * Deleting the plugin removes its options, transients and logs.
+
+== Upgrade Notice ==
+
+= 0.2.0 =
+The plugin folder and slug changed to pricerules-for-woocommerce. If you installed 0.1.0 from GitHub, deactivate it, delete the old folder by file manager or FTP (not from the Plugins screen), then install this version. Your settings carry over.
