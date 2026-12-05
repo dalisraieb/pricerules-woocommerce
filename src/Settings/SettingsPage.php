@@ -405,8 +405,23 @@ class SettingsPage {
 			return '';
 		}
 
-		$key = is_string( $raw_value ) ? preg_replace( '/\s+/', '', $raw_value ) : '';
-		if ( '' === $key || null === $key ) {
+		$submitted = is_string( $raw_value ) ? (string) preg_replace( '/\s+/', '', $raw_value ) : '';
+		if ( '' === $submitted ) {
+			return null;
+		}
+
+		// The same check as Test connection. The rejected value is never echoed back.
+		$key = ApiKey::clean( $submitted );
+		if ( '' === $key ) {
+			if ( class_exists( 'WC_Admin_Settings' ) ) {
+				\WC_Admin_Settings::add_error(
+					sprintf(
+						/* translators: %d: maximum number of characters */
+						__( 'The API key was not saved: it can only contain printable ASCII characters, with no spaces, and at most %d characters. The previous key is kept.', 'pricerules-for-woocommerce' ),
+						ApiKey::MAX_LENGTH
+					)
+				);
+			}
 			return null;
 		}
 

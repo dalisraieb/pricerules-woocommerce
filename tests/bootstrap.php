@@ -21,3 +21,4 @@ if ( ! defined( 'PRICERULES_WC_VERSION' ) ) {
 }
 
 require_once __DIR__ . '/Support/WP_Error.php';
+require_once __DIR__ . '/Support/WC_Admin_Settings.php';

@@ -8,6 +8,7 @@
 namespace PriceRules\WooCommerce\Admin;
 
 use Closure;
+use PriceRules\WooCommerce\Api\ApiKey;
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Safety\CurrencyGuard;
 use PriceRules\WooCommerce\Settings\Settings;
@@ -29,9 +30,6 @@ class ConnectionTest {
 
 	/** The POST field holding the typed key. */
 	public const TYPED_KEY_FIELD = 'api_key';
-
-	/** Longest typed key accepted (real keys are 56 characters). */
-	public const MAX_KEY_LENGTH = 200;
 
 	public const STATUS_OK          = 'ok';
 	public const STATUS_REJECTED    = 'rejected';
@@ -70,7 +68,7 @@ class ConnectionTest {
 			return;
 		}
 		// The nonce was checked above.
-		$typed = isset( $_POST[ self::TYPED_KEY_FIELD ] ) ? self::clean_key( sanitize_text_field( wp_unslash( $_POST[ self::TYPED_KEY_FIELD ] ) ) ) : '';
+		$typed = isset( $_POST[ self::TYPED_KEY_FIELD ] ) ? ApiKey::clean( sanitize_text_field( wp_unslash( $_POST[ self::TYPED_KEY_FIELD ] ) ) ) : '';
 		wp_send_json_success( $this->run( $typed ) );
 	}
 
@@ -81,7 +79,7 @@ class ConnectionTest {
 	 * @return array{status: string, tested: string, message: string}
 	 */
 	public function run( string $typed_key = '' ): array {
-		$typed_key = self::clean_key( $typed_key );
+		$typed_key = ApiKey::clean( $typed_key );
 		$saved_key = $this->settings->api_key();
 		// A typed key equal to the saved one is the saved key.
 		$typed  = '' !== $typed_key && $typed_key !== $saved_key;
@@ -175,19 +173,6 @@ class ConnectionTest {
 				'' !== $result['code'] ? $result['code'] : 'UNKNOWN'
 			)
 		);
-	}
-
-	/**
-	 * A key as it may be sent: no whitespace, printable ASCII only, bounded length; '' otherwise.
-	 *
-	 * @param string $key Submitted key.
-	 */
-	private static function clean_key( string $key ): string {
-		$key = (string) preg_replace( '/\s+/', '', $key );
-		if ( strlen( $key ) > self::MAX_KEY_LENGTH || 1 !== preg_match( '/^[\x21-\x7E]*$/', $key ) ) {
-			return '';
-		}
-		return $key;
 	}
 
 	/**
