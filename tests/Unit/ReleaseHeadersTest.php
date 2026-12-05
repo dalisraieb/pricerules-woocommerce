@@ -30,21 +30,21 @@ class ReleaseHeadersTest extends TestCase {
 	}
 
 	public function test_the_plugin_header(): void {
-		$headers = self::headers( 'pricerules-woocommerce.php' );
+		$headers = self::headers( 'pricerules-for-woocommerce.php' );
 
 		$this->assertSame( 'PriceRules for WooCommerce', $headers['Plugin Name'] );
 		$this->assertSame( self::VERSION, $headers['Version'] );
 		$this->assertSame( '8.1', $headers['Requires PHP'] );
 		$this->assertSame( '11.3', $headers['WC tested up to'] );
 		$this->assertSame( 'woocommerce', $headers['Requires Plugins'] );
-		$this->assertSame( 'pricerules-woocommerce', $headers['Text Domain'] );
+		$this->assertSame( 'pricerules-for-woocommerce', $headers['Text Domain'] );
 		$this->assertSame( 'MIT', $headers['License'] );
 		// No languages folder ships, so no Domain Path.
 		$this->assertArrayNotHasKey( 'Domain Path', $headers );
 	}
 
 	public function test_the_version_constant_matches_the_header(): void {
-		$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/pricerules-woocommerce.php' );
+		$source = (string) file_get_contents( dirname( __DIR__, 2 ) . '/pricerules-for-woocommerce.php' );
 
 		$this->assertStringContainsString( "define( 'PRICERULES_WC_VERSION', '" . self::VERSION . "' );", $source );
 	}
@@ -55,7 +55,7 @@ class ReleaseHeadersTest extends TestCase {
 		$this->assertSame( self::VERSION, $headers['Stable tag'] );
 		$this->assertSame( '7.1', $headers['Tested up to'] );
 		$this->assertSame( '8.1', $headers['Requires PHP'] );
-		$this->assertSame( self::headers( 'pricerules-woocommerce.php' )['Requires at least'], $headers['Requires at least'] );
+		$this->assertSame( self::headers( 'pricerules-for-woocommerce.php' )['Requires at least'], $headers['Requires at least'] );
 		$this->assertStringContainsString( '= ' . self::VERSION . ' =', (string) file_get_contents( dirname( __DIR__, 2 ) . '/readme.txt' ) );
 	}
 }

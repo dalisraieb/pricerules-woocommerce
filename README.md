@@ -25,7 +25,7 @@ block checkout.
 ## Quick start
 
 1. **Install.** In WordPress, go to Plugins → Add New Plugin → Upload Plugin, upload
-   `pricerules-woocommerce-0.1.0.zip` and activate it. WooCommerce must be active.
+   `pricerules-for-woocommerce-0.1.0.zip` and activate it. WooCommerce must be active.
 2. **Send your catalogue to PriceRules.** On WooCommerce → Settings → PriceRules, under *Export
    for PriceRules*, click *Check what will be exported*, then download `products.csv` and
    `customers.csv`. On the PriceRules Import page, upload products first, then customers. Create
@@ -372,8 +372,8 @@ To build the release zip:
 bin/build-release.sh          # from HEAD; or bin/build-release.sh <commit>
 ```
 
-It writes `dist/pricerules-woocommerce-<version>.zip` with one top-level folder,
-`pricerules-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
+It writes `dist/pricerules-for-woocommerce-<version>.zip` with one top-level folder,
+`pricerules-for-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
 `readme.txt`, `LICENSE`). Tests, docs, `assets/`, `README.md`, dev config, this script and
 `vendor/` are left out (`export-ignore` in `.gitattributes`). It stops if the header version,
 `PRICERULES_WC_VERSION` and the readme's stable tag differ, and packages committed files only. It
@@ -383,7 +383,7 @@ Layout:
 
 | Path | Role |
 | --- | --- |
-| `pricerules-woocommerce.php` | Plugin header, autoload, HPOS declaration, boot |
+| `pricerules-for-woocommerce.php` | Plugin header, autoload, HPOS declaration, boot |
 | `uninstall.php` | Removes options, transients and logs when the plugin is deleted |
 | `bin/build-release.sh` | Builds the release zip |
 | `src/Api/` | `Client` (one call, 2.5 s, circuit breaker), `PriceQuote`, `ApiKey` (mask, fingerprint) |

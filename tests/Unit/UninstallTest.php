@@ -34,7 +34,7 @@ class UninstallTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
-			define( 'WP_UNINSTALL_PLUGIN', 'pricerules-woocommerce/pricerules-woocommerce.php' );
+			define( 'WP_UNINSTALL_PLUGIN', 'pricerules-for-woocommerce/pricerules-for-woocommerce.php' );
 		}
 		$this->configure();
 

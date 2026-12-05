@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds dist/pricerules-woocommerce-<version>.zip from a commit (default HEAD).
+# Builds dist/pricerules-for-woocommerce-<version>.zip from a commit (default HEAD).
 #
-# The zip has one top-level folder, pricerules-woocommerce/, holding runtime files only: files
+# The zip has one top-level folder, pricerules-for-woocommerce/, holding runtime files only: files
 # marked export-ignore in .gitattributes (tests, docs, assets, README.md, dev config, this script)
 # are left out, and vendor/ is never committed. Only committed files are packaged: uncommitted changes are not.
 #
@@ -10,7 +10,7 @@
 set -euo pipefail
 
 ref="${1:-HEAD}"
-slug="pricerules-woocommerce"
+slug="pricerules-for-woocommerce"
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"

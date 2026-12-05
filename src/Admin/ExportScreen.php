@@ -116,7 +116,7 @@ class ExportScreen {
 		$taxes_on      = function_exists( 'wc_tax_enabled' ) ? wc_tax_enabled() : 'yes' === get_option( 'woocommerce_calc_taxes', 'no' );
 		$include_taxes = function_exists( 'wc_prices_include_tax' ) ? wc_prices_include_tax() : ( $taxes_on && 'yes' === get_option( 'woocommerce_prices_include_tax', 'no' ) );
 		if ( $include_taxes ) {
-			$warnings[] = __( 'WooCommerce prices are entered including tax. base_price is exported as entered, tax included. PriceRules does not handle tax: it never adds or removes it, so your PriceRules prices must include tax too.', 'pricerules-woocommerce' );
+			$warnings[] = __( 'WooCommerce prices are entered including tax. base_price is exported as entered, tax included. PriceRules does not handle tax: it never adds or removes it, so your PriceRules prices must include tax too.', 'pricerules-for-woocommerce' );
 		}
 
 		$store     = strtoupper( (string) ( function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : get_option( 'woocommerce_currency', '' ) ) );
@@ -124,20 +124,20 @@ class ExportScreen {
 		if ( '' === $workspace ) {
 			$warnings[] = sprintf(
 				/* translators: %s: store currency code */
-				__( 'The workspace currency is not set above, so it can\'t be checked. base_price is exported in the store currency (%s), without conversion.', 'pricerules-woocommerce' ),
+				__( 'The workspace currency is not set above, so it can\'t be checked. base_price is exported in the store currency (%s), without conversion.', 'pricerules-for-woocommerce' ),
 				'' !== $store ? $store : '?'
 			);
 		} elseif ( '' !== $store && $store !== $workspace ) {
 			$warnings[] = sprintf(
 				/* translators: 1: store currency code, 2: workspace currency code */
-				__( 'The store currency (%1$s) differs from the workspace currency (%2$s). base_price is exported in %1$s, without conversion.', 'pricerules-woocommerce' ),
+				__( 'The store currency (%1$s) differs from the workspace currency (%2$s). base_price is exported in %1$s, without conversion.', 'pricerules-for-woocommerce' ),
 				$store,
 				$workspace
 			);
 		}
 
 		if ( Settings::MAPPING_EMAIL === $this->settings->customer_mapping() ) {
-			$warnings[] = __( 'Customer ID is set to "Email address", so customers.csv will contain your customers\' email addresses (as their customer codes). Keep the file private and delete it after the import.', 'pricerules-woocommerce' );
+			$warnings[] = __( 'Customer ID is set to "Email address", so customers.csv will contain your customers\' email addresses (as their customer codes). Keep the file private and delete it after the import.', 'pricerules-for-woocommerce' );
 		}
 
 		return $warnings;
@@ -153,7 +153,7 @@ class ExportScreen {
 		$box = 'pricerules-wc-export';
 		?>
 		<div id="<?php echo esc_attr( $box ); ?>" style="max-width:960px">
-			<p><?php esc_html_e( 'Download your products and customers as products.csv and customers.csv, ready for the PriceRules Import page. Import products and customers before pricing rules. Nothing in your store changes, and the files are not kept on the server.', 'pricerules-woocommerce' ); ?></p>
+			<p><?php esc_html_e( 'Download your products and customers as products.csv and customers.csv, ready for the PriceRules Import page. Import products and customers before pricing rules. Nothing in your store changes, and the files are not kept on the server.', 'pricerules-for-woocommerce' ); ?></p>
 			<?php foreach ( $this->warnings() as $warning ) : ?>
 				<div class="notice notice-warning inline"><p><?php echo esc_html( $warning ); ?></p></div>
 			<?php endforeach; ?>
@@ -162,7 +162,7 @@ class ExportScreen {
 				echo esc_html(
 					sprintf(
 						/* translators: 1: products allowed, 2: customers allowed */
-						__( 'The Free plan allows %1$d products and %2$d customers. An import over your plan\'s limit is rejected whole: nothing is saved.', 'pricerules-woocommerce' ),
+						__( 'The Free plan allows %1$d products and %2$d customers. An import over your plan\'s limit is rejected whole: nothing is saved.', 'pricerules-for-woocommerce' ),
 						self::FREE_PRODUCTS,
 						self::FREE_CUSTOMERS
 					)
@@ -174,9 +174,9 @@ class ExportScreen {
 					data-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
 					data-action="<?php echo esc_attr( self::PREVIEW ); ?>"
 					data-nonce="<?php echo esc_attr( wp_create_nonce( self::PREVIEW ) ); ?>"
-					data-failed="<?php esc_attr_e( 'The check could not run. Reload the page and try again.', 'pricerules-woocommerce' ); ?>"
-				><?php esc_html_e( 'Check what will be exported', 'pricerules-woocommerce' ); ?></button>
-				<span class="description"><?php esc_html_e( 'Save changes first if you changed the export settings above.', 'pricerules-woocommerce' ); ?></span>
+					data-failed="<?php esc_attr_e( 'The check could not run. Reload the page and try again.', 'pricerules-for-woocommerce' ); ?>"
+				><?php esc_html_e( 'Check what will be exported', 'pricerules-for-woocommerce' ); ?></button>
+				<span class="description"><?php esc_html_e( 'Save changes first if you changed the export settings above.', 'pricerules-for-woocommerce' ); ?></span>
 			</p>
 			<div id="<?php echo esc_attr( $box . '-result' ); ?>" role="status" aria-live="polite"></div>
 			<p id="<?php echo esc_attr( $box . '-downloads' ); ?>" hidden>
@@ -194,9 +194,9 @@ class ExportScreen {
 						echo esc_html(
 							str_contains( $file, 'skipped' )
 								/* translators: %s: file name */
-								? sprintf( __( 'Skipped rows (%s)', 'pricerules-woocommerce' ), $filename )
+								? sprintf( __( 'Skipped rows (%s)', 'pricerules-for-woocommerce' ), $filename )
 								/* translators: %s: file name */
-								: sprintf( __( 'Download %s', 'pricerules-woocommerce' ), $filename )
+								: sprintf( __( 'Download %s', 'pricerules-for-woocommerce' ), $filename )
 						);
 						?>
 					</a>
@@ -230,14 +230,14 @@ class ExportScreen {
 	 */
 	public function download(): void {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_die( esc_html__( 'You are not allowed to do this.', 'pricerules-woocommerce' ), '', array( 'response' => 403 ) );
+			wp_die( esc_html__( 'You are not allowed to do this.', 'pricerules-for-woocommerce' ), '', array( 'response' => 403 ) );
 			return;
 		}
 		check_admin_referer( self::DOWNLOAD );
 
 		$file = isset( $_GET['file'] ) ? sanitize_key( wp_unslash( $_GET['file'] ) ) : '';
 		if ( ! isset( self::FILES[ $file ] ) ) {
-			wp_die( esc_html__( 'Unknown export file.', 'pricerules-woocommerce' ), '', array( 'response' => 400 ) );
+			wp_die( esc_html__( 'Unknown export file.', 'pricerules-for-woocommerce' ), '', array( 'response' => 400 ) );
 			return;
 		}
 
@@ -293,7 +293,7 @@ class ExportScreen {
 	public function preview(): void {
 		check_ajax_referer( self::PREVIEW );
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
-			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'pricerules-woocommerce' ) ), 403 );
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to do this.', 'pricerules-for-woocommerce' ) ), 403 );
 			return;
 		}
 		// The nonce was checked above.
@@ -302,7 +302,7 @@ class ExportScreen {
 
 		$result = $this->preview_step( $kind, $page );
 		if ( null === $result ) {
-			wp_send_json_error( array( 'message' => __( 'The check expired or was started again in another tab. Click "Check what will be exported" again.', 'pricerules-woocommerce' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( 'The check expired or was started again in another tab. Click "Check what will be exported" again.', 'pricerules-for-woocommerce' ) ), 400 );
 			return;
 		}
 		wp_send_json_success( $result );
@@ -369,9 +369,9 @@ class ExportScreen {
 			sprintf(
 				$products
 					/* translators: 1: rows exported, 2: rows skipped */
-					? _n( 'products.csv: %1$s product will be exported, %2$s skipped.', 'products.csv: %1$s products will be exported, %2$s skipped.', $run->exported(), 'pricerules-woocommerce' )
+					? _n( 'products.csv: %1$s product will be exported, %2$s skipped.', 'products.csv: %1$s products will be exported, %2$s skipped.', $run->exported(), 'pricerules-for-woocommerce' )
 					/* translators: 1: rows exported, 2: rows skipped */
-					: _n( 'customers.csv: %1$s customer will be exported, %2$s skipped.', 'customers.csv: %1$s customers will be exported, %2$s skipped.', $run->exported(), 'pricerules-woocommerce' ),
+					: _n( 'customers.csv: %1$s customer will be exported, %2$s skipped.', 'customers.csv: %1$s customers will be exported, %2$s skipped.', $run->exported(), 'pricerules-for-woocommerce' ),
 				self::number( $run->exported() ),
 				self::number( $run->skipped() )
 			),
@@ -383,14 +383,14 @@ class ExportScreen {
 		if ( $run->exported() > $limit ) {
 			$lines[] = sprintf(
 				/* translators: %d: plan limit */
-				__( 'That is more than the Free plan\'s %d. On the Free plan the whole file is rejected if it would take you over the limit (rows that update existing records don\'t count).', 'pricerules-woocommerce' ),
+				__( 'That is more than the Free plan\'s %d. On the Free plan the whole file is rejected if it would take you over the limit (rows that update existing records don\'t count).', 'pricerules-for-woocommerce' ),
 				$limit
 			);
 		}
 		if ( $run->groups() > 0 ) {
 			$lines[] = sprintf(
 				/* translators: 1: number of groups, 2: groups allowed on the Free plan */
-				_n( '%1$s group in the file. PriceRules creates groups it doesn\'t know; the Free plan allows %2$d.', '%1$s groups in the file. PriceRules creates groups it doesn\'t know; the Free plan allows %2$d.', $run->groups(), 'pricerules-woocommerce' ),
+				_n( '%1$s group in the file. PriceRules creates groups it doesn\'t know; the Free plan allows %2$d.', '%1$s groups in the file. PriceRules creates groups it doesn\'t know; the Free plan allows %2$d.', $run->groups(), 'pricerules-for-woocommerce' ),
 				self::number( $run->groups() ),
 				self::FREE_GROUPS
 			);
@@ -407,7 +407,7 @@ class ExportScreen {
 	private function progress( string $kind, Run $run ): string {
 		return sprintf(
 			/* translators: 1: file name, 2: rows checked so far */
-			__( 'Checking %1$s… %2$s rows so far.', 'pricerules-woocommerce' ),
+			__( 'Checking %1$s… %2$s rows so far.', 'pricerules-for-woocommerce' ),
 			self::FILES[ $kind ] ?? $kind,
 			self::number( $run->exported() + $run->skipped() )
 		);

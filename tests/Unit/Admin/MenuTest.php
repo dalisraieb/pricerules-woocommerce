@@ -15,7 +15,7 @@ use PriceRules\WooCommerce\Tests\TestCase;
 
 class MenuTest extends TestCase {
 
-	private const BASENAME = 'pricerules-woocommerce/pricerules-woocommerce.php';
+	private const BASENAME = 'pricerules-for-woocommerce/pricerules-for-woocommerce.php';
 
 	protected function setUp(): void {
 		parent::setUp();

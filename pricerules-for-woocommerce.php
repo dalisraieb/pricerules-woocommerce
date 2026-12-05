@@ -12,7 +12,7 @@
  * Author:               PriceRules
  * License:              MIT
  * License URI:          https://opensource.org/licenses/MIT
- * Text Domain:          pricerules-woocommerce
+ * Text Domain:          pricerules-for-woocommerce
  *
  * @package PriceRules\WooCommerce
  */

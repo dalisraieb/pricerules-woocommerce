@@ -271,7 +271,7 @@ class CartPricing {
 		}
 
 		$item_data[] = array(
-			'key'     => __( 'Price', 'pricerules-woocommerce' ),
+			'key'     => __( 'Price', 'pricerules-for-woocommerce' ),
 			'value'   => esc_html( $label ),
 			'display' => esc_html( $label ),
 		);
@@ -288,15 +288,15 @@ class CartPricing {
 			case 'MOST_SPECIFIC_RULE':
 			case 'CUSTOMER_PRODUCT_GROUP_RULE':
 			case 'CUSTOMER_LEVEL_RULE':
-				return __( 'Your contract price', 'pricerules-woocommerce' );
+				return __( 'Your contract price', 'pricerules-for-woocommerce' );
 			case 'CUSTOMER_GROUP_SKU_RULE':
 			case 'CUSTOMER_GROUP_PRODUCT_GROUP_RULE':
 			case 'CUSTOMER_GROUP_RULE':
-				return __( 'Your customer group price', 'pricerules-woocommerce' );
+				return __( 'Your customer group price', 'pricerules-for-woocommerce' );
 			case 'LOWEST_PRICE_WINS':
-				return __( 'Your best available price', 'pricerules-woocommerce' );
+				return __( 'Your best available price', 'pricerules-for-woocommerce' );
 			default:
-				return __( 'Business price', 'pricerules-woocommerce' );
+				return __( 'Business price', 'pricerules-for-woocommerce' );
 		}
 	}
 

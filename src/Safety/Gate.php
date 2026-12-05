@@ -58,17 +58,17 @@ class Gate {
 
 		$blockers = array();
 		if ( ! $this->settings->is_enabled() ) {
-			$blockers[ self::DISABLED ] = __( 'PriceRules pricing is switched off.', 'pricerules-woocommerce' );
+			$blockers[ self::DISABLED ] = __( 'PriceRules pricing is switched off.', 'pricerules-for-woocommerce' );
 		}
 		if ( '' === $this->settings->api_key() ) {
-			$blockers[ self::NO_API_KEY ] = __( 'No PriceRules API key is set.', 'pricerules-woocommerce' );
+			$blockers[ self::NO_API_KEY ] = __( 'No PriceRules API key is set.', 'pricerules-for-woocommerce' );
 		}
 
 		$conflicts = $this->detector->active_pricing_plugins();
 		if ( $conflicts && ! $this->settings->pricerules_wins() ) {
 			$blockers[ self::PRICING_CONFLICT ] = sprintf(
 				/* translators: %s: plugin names */
-				__( 'Another pricing plugin is active (%s). PriceRules applies no prices unless "PriceRules wins" is enabled.', 'pricerules-woocommerce' ),
+				__( 'Another pricing plugin is active (%s). PriceRules applies no prices unless "PriceRules wins" is enabled.', 'pricerules-for-woocommerce' ),
 				implode( ', ', $conflicts )
 			);
 		}

@@ -87,7 +87,7 @@ class PriceFormatCheck {
 		if ( $decimals > $expected ) {
 			$messages[] = sprintf(
 				/* translators: 1: number of decimals set in WooCommerce, 2: currency code, 3: decimals the currency uses, 4: a sample price, 5: the same price as the store shows it */
-				__( 'Prices are shown with %1$d decimals, but %2$s uses %3$d. A price of %4$s shows as "%5$s", which customers can misread. Check "Number of decimals" under WooCommerce → Settings → General.', 'pricerules-woocommerce' ),
+				__( 'Prices are shown with %1$d decimals, but %2$s uses %3$d. A price of %4$s shows as "%5$s", which customers can misread. Check "Number of decimals" under WooCommerce → Settings → General.', 'pricerules-for-woocommerce' ),
 				$decimals,
 				$currency,
 				$expected,
@@ -97,7 +97,7 @@ class PriceFormatCheck {
 		} elseif ( $decimals < $expected ) {
 			$messages[] = sprintf(
 				/* translators: 1: number of decimals set in WooCommerce, 2: currency code, 3: decimals the currency uses, 4: a sample price, 5: the same price as the store shows it */
-				__( 'Prices are shown with %1$d decimals, but %2$s uses %3$d. PriceRules prices are shown rounded: %4$s shows as "%5$s". Check "Number of decimals" under WooCommerce → Settings → General.', 'pricerules-woocommerce' ),
+				__( 'Prices are shown with %1$d decimals, but %2$s uses %3$d. PriceRules prices are shown rounded: %4$s shows as "%5$s". Check "Number of decimals" under WooCommerce → Settings → General.', 'pricerules-for-woocommerce' ),
 				$decimals,
 				$currency,
 				$expected,
@@ -109,14 +109,14 @@ class PriceFormatCheck {
 		if ( '' !== $thousands && $thousands === $decimal ) {
 			$messages[] = sprintf(
 				/* translators: 1: the separator, 2: a sample price as the store shows it */
-				__( 'The thousand separator and the decimal separator are both "%1$s", so 1234.50 shows as "%2$s". Check the separators under WooCommerce → Settings → General.', 'pricerules-woocommerce' ),
+				__( 'The thousand separator and the decimal separator are both "%1$s", so 1234.50 shows as "%2$s". Check the separators under WooCommerce → Settings → General.', 'pricerules-for-woocommerce' ),
 				$decimal,
 				number_format( 1234.5, max( 0, $decimals ), $decimal, $thousands )
 			);
 		}
 
 		if ( ',' === $decimal && '.' === $thousands ) {
-			$messages[] = __( 'The decimal separator is "," and the thousand separator is ".". Typing 9.90 in a product price saves 990, because the "." is read as a thousand separator. Type prices with a comma (9,90), or check the separators under WooCommerce → Settings → General.', 'pricerules-woocommerce' );
+			$messages[] = __( 'The decimal separator is "," and the thousand separator is ".". Typing 9.90 in a product price saves 990, because the "." is read as a thousand separator. Type prices with a comma (9,90), or check the separators under WooCommerce → Settings → General.', 'pricerules-for-woocommerce' );
 		}
 
 		return $messages;
