@@ -363,4 +363,20 @@ class ExportScreenTest extends TestCase {
 		$this->assertStringContainsString( 'textContent', $html );
 		$this->assertStringNotContainsString( 'innerHTML', $html );
 	}
+
+	public function test_skipped_rows_buttons_start_hidden_and_show_only_when_rows_were_skipped(): void {
+		ob_start();
+		$this->screen()->render();
+		$html = (string) ob_get_clean();
+
+		foreach ( array( 'products-skipped', 'customers-skipped' ) as $file ) {
+			// display:none as well: WordPress's .button CSS overrides the hidden attribute.
+			$this->assertMatchesRegularExpression( '/data-file="' . $file . '"\s+hidden style="display:none"/', $html );
+		}
+		foreach ( array( 'products', 'customers' ) as $file ) {
+			$this->assertDoesNotMatchRegularExpression( '/data-file="' . $file . '"\s+hidden/', $html );
+		}
+		// The check hides a file's skipped-rows button when nothing was skipped, and shows it otherwise.
+		$this->assertStringContainsString( 's.hidden=r.skipped<1;s.style.display=r.skipped<1?"none":"";', $html );
+	}
 }

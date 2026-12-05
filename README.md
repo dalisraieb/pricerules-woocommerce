@@ -3,8 +3,120 @@
 Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own prices from the
 [PriceRules](https://pricerules.app) API.
 
-**Status: product pages, listings, cart and checkout** (unreleased, on top of 0.1.0). Keep test mode on
-until you have checked your prices as an administrator.
+**Version 0.1.0.** Tested on WooCommerce 11.3, WordPress 7.1 and PHP 8.2. Requires WordPress 6.4+,
+WooCommerce 8.2+ and PHP 8.1+.
+
+- [Quick start](#quick-start)
+- [What is priced where](#what-is-priced-where)
+- [Plans and resolutions](#plans-and-resolutions)
+- [Troubleshooting](#troubleshooting)
+- [Caching](#caching)
+- [Known limits](#known-limits)
+
+## Quick start
+
+1. **Install.** In WordPress, go to Plugins → Add New Plugin → Upload Plugin, upload
+   `pricerules-woocommerce-0.1.0.zip` and activate it. WooCommerce must be active.
+2. **Send your catalogue to PriceRules.** On WooCommerce → Settings → PriceRules, under *Export
+   for PriceRules*, click *Check what will be exported*, then download `products.csv` and
+   `customers.csv`. On the PriceRules Import page, upload products first, then customers. Create
+   or import your pricing rules after that (see
+   [Getting your catalogue into PriceRules](#getting-your-catalogue-into-pricerules)).
+3. **Connect.** On the same tab, paste your API key, click *Test connection*, choose the
+   workspace currency and what is sent as the customer ID (WordPress user ID, a customer code
+   from a user meta field, or the email address). It must match the customer codes in PriceRules.
+   Click *Save changes*.
+4. **Check in test mode.** Tick *Enable* and leave *Test mode* on (a notice at the top of the tab
+   says it is on): only administrators see PriceRules prices. Logged in as an administrator whose
+   customer ID exists in PriceRules, open a product page, a shop page and the cart. A priced page
+   sends the `X-PriceRules: applied` header.
+5. **Go live.** Untick *Test mode* and save. Log in as a customer and check their prices. Guests
+   keep your normal prices.
+
+## What is priced where
+
+Only for logged-in customers, and only for products with a SKU. Guests always get WooCommerce's
+prices.
+
+| Where | PriceRules price | Notes |
+| --- | --- | --- |
+| Product page | Yes, quantity 1 | Simple products and each variation of a variable product, in one request. |
+| Cart | Yes, at the line's quantity | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
+| Checkout | Yes, confirmed again | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
+| Shop, category, tag and search pages, `[products]` and other product shortcodes, product blocks, related products, upsells, cross-sells | Yes, simple products, quantity 1 | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
+| Orders | Recorded | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
+| Export (`products.csv`, `customers.csv`) | No | Read-only and no API call: `base_price` is the WooCommerce regular price. |
+| Price sorting, price filter, older All Products block, AJAX product lists | No | See [Known limits](#known-limits). |
+
+## Plans and resolutions
+
+PriceRules counts **resolutions**: one product line priced, at any quantity. The **Free plan**
+allows **250 products, 25 customers and 2,000 resolutions a month** (and 20 requests a minute).
+
+- **Every product on a listing counts.** A shop page showing 24 simple products costs up to 24
+  resolutions when a customer opens it, and so do category pages, search results, related
+  products, upsells and cross-sells. A product page costs one per product or variation, the
+  cart one per line, and placing an order one per line again.
+- **The cache saves resolutions.** Prices are cached per customer, product and quantity (300 s by
+  default, up to 3600 s), so a customer reloading a page within that time costs nothing.
+- **To use fewer:** lower *Products priced per page*, raise *Cache lifetime*, or untick *Show
+  PriceRules prices on shop and category pages* (product pages, cart and checkout keep PriceRules
+  prices).
+- *Test connection* costs one resolution.
+- When the monthly limit is reached, customers see your normal prices and the plugin asks again
+  every 15 minutes. *Test connection* says when the limit is reached.
+
+## Troubleshooting
+
+**No PriceRules prices showing.** Check, in this order:
+
+1. **Test mode.** While it is on, only administrators see PriceRules prices. A notice at the top
+   of the settings tab says so.
+2. **Enable and API key.** *Enable* must be ticked and *Test connection* must say connected. A
+   rejected key (401) shows an admin warning.
+3. **Customer ID mapping.** What the plugin sends as the customer ID must exist as a customer code
+   in PriceRules. *Diagnostics* (below the settings) counts customers with no customer code and
+   customer codes PriceRules didn't know. `customers.csv` shows exactly the code sent for each
+   user.
+4. **Currency.** The store currency, and the currency shown to the shopper, must be the workspace
+   currency set in the plugin, and no currency switcher may be active. An admin warning names
+   the problem.
+5. **A conflicting plugin.** Another pricing plugin (B2BKing, Wholesale Suite, Dynamic Pricing,
+   …) stops PriceRules prices, with an admin warning naming it. *PriceRules wins* overrides this.
+6. **The plugin pausing after errors.** After a timeout, a connection error or a 5xx answer,
+   the plugin stops asking PriceRules for 30 seconds (up to 60 s when PriceRules sends
+   `Retry-After`), 5 minutes after a rejected key and 15 minutes after the monthly limit. Normal
+   prices show meanwhile. *Test connection* with the saved key ends the pause. The call log
+   (*Diagnostics*) and WooCommerce → Status → Logs (source `pricerules`) show what happened.
+7. **The product.** Products without a SKU, or with a SKU PriceRules doesn't know or no rule for
+   the customer, keep their normal price. On listings, variable and grouped products keep the
+   store's price.
+8. **A page cache.** See [Caching](#caching).
+
+**9.90 saved as 990.** With "," as decimal separator and "." as thousand separator, typing 9.90 in
+a product price saves 990. Type 9,90. The settings tab warns about this setting.
+
+**Prices look wrong (16.65 shown as "16,650").** The store shows more decimals than the currency
+has. Check *Number of decimals* under WooCommerce → Settings → General; the settings tab warns
+about it.
+
+## Caching
+
+- **Page caches.** Pages showing a PriceRules price set `DONOTCACHEPAGE` and send no-cache headers,
+  so WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache and most hosting caches don't
+  store them. Most page caches also skip logged-in users entirely. If a cache or CDN in front of
+  WordPress serves cached pages to logged-in users regardless of headers, exclude logged-in users
+  (the `wordpress_logged_in_*` cookie) or customers would see each other's prices.
+- **Check a page:** `X-PriceRules: applied` is sent on every page where a PriceRules price was
+  applied (no customer data in it).
+- **Listings found late** (shortcodes, blocks, related products) are priced after output has
+  started; for customers who can get listing prices the page is buffered so the headers can still
+  be sent. A theme or plugin that flushes output early stops the headers, though
+  `DONOTCACHEPAGE` still applies.
+- **The plugin's own cache** holds prices per customer, product and quantity, as transients (an
+  object cache such as Redis is used when present). A changed rule shows after at most the cache
+  lifetime (300 s by default).
+- **Guests** are never priced, so guest pages can be cached as before.
 
 ## What it does
 
@@ -120,8 +232,9 @@ endpoints used by the older All Products block) and AJAX requests keep store pri
 - **Number format warning:** when the store shows more decimals than the workspace currency has
   (ISO 4217: EUR 2, JPY 0, KWD 3, …), fewer (PriceRules prices then show rounded), or the same
   character as decimal and thousand separator. The warning shows an example in the store's format,
-  e.g. EUR with 3 decimals and "," as separator shows 16.65 as "16,650". Plain text, nothing is
-  changed. `pricerules_wc_currency_decimals` changes the expected decimals.
+  e.g. EUR with 3 decimals and "," as separator shows 16.65 as "16,650". With "," as decimal and
+  "." as thousand separator it warns that typing 9.90 in a product price saves 990. Plain text,
+  nothing is changed. `pricerules_wc_currency_decimals` changes the expected decimals.
 - **Diagnostics** (below the settings): the last 100 API calls and client-side errors (time, call
   type, HTTP status, duration, line count, result code, request ID), and how many logged-in
   customers had no customer code, and how many customer codes PriceRules didn't know. No key,
@@ -205,7 +318,7 @@ WooCommerce → Settings → PriceRules:
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Enable | off | The on/off switch. |
-| Test mode | on | Only administrators see PriceRules prices. |
+| Test mode | on | Only administrators see PriceRules prices. A notice at the top of the tab says when it is on. |
 | API key | – | Stored as a WordPress option. Never printed back: shown as `pf_live_1a2b••••9f0e`. Saving an empty field keeps the stored key. |
 | Connection | – | "Test connection" button (see Admin tools). Not a stored setting. |
 | Workspace currency | – | Must be set. PriceRules responses carry no currency. |
@@ -240,13 +353,28 @@ composer lint:fix    # phpcbf
 ```
 
 The plugin has no runtime dependencies. Without `vendor/` it uses its own PSR-4 loader, so a
-plain checkout runs. To build a release, use `composer install --no-dev`.
+plain checkout runs.
+
+To build the release zip:
+
+```bash
+bin/build-release.sh          # from HEAD; or bin/build-release.sh <commit>
+```
+
+It writes `dist/pricerules-woocommerce-<version>.zip` with one top-level folder,
+`pricerules-woocommerce/`, holding runtime files only (the plugin file, `uninstall.php`, `src/`,
+`readme.txt`, `LICENSE`). Tests, docs, dev config, this script and `vendor/` are left out
+(`export-ignore` in `.gitattributes`). It stops if the header version, `PRICERULES_WC_VERSION` and
+the readme's stable tag differ, and packages committed files only. It tags and publishes
+nothing.
 
 Layout:
 
 | Path | Role |
 | --- | --- |
 | `pricerules-woocommerce.php` | Plugin header, autoload, HPOS declaration, boot |
+| `uninstall.php` | Removes options, transients and logs when the plugin is deleted |
+| `bin/build-release.sh` | Builds the release zip |
 | `src/Api/` | `Client` (one call, 2.5 s, circuit breaker), `PriceQuote`, `ApiKey` (mask, fingerprint) |
 | `src/Pricing/` | `ProductPriceFilter` (product page), `ListingPriceFilter` (shop, category, shortcodes, blocks, related products), `PriceProvider`, `PriceCache`, `SalePriceGuard` |
 | `src/Cart/` | `CartPricing` (cart lines, reason note, last-seen prices), `CheckoutGuard` (order placement) |
@@ -262,15 +390,18 @@ Layout:
 
 ## Known limits
 
-- On listings, variable and grouped products keep the store's price or range, at most 48 products
-  per page view are priced (setting), and prices are for quantity 1.
-- Sorting by price and the price filter (widget or block) use the store's prices: they read
+- **Price sorting and price filters** (widget or block) use the store's prices: they read
   WooCommerce's price lookup table, not the prices shown.
-- Listings rendered by JavaScript from the Store API (the older All Products block) and AJAX
-  product lists (quick view and similar plugins) keep store prices.
+- **The older All Products block** renders from the Store API in JavaScript and keeps store
+  prices. Use the Product Collection block.
+- **AJAX product lists** (quick view, infinite scroll, load more and similar plugins) keep store
+  prices. Cart pricing runs on the storefront and the Store API, not on `admin-ajax.php` requests.
+- **Variable and grouped products on listings** keep the store's price or range: pricing a range
+  means pricing every variation. They get PriceRules prices on the product page, in the cart and
+  at checkout.
+- On listings at most 48 products per page view are priced (setting), at quantity 1.
 - The product page shows the quantity-1 price; the cart uses the line's quantity, so with volume
   breaks the cart can be lower than the product page.
-- Cart pricing runs on the storefront and the Store API, not on `admin-ajax.php` requests.
 - Variable products with more than 30 variations load some variation prices over AJAX. Those
   keep WooCommerce prices.
 - Products without a SKU keep WooCommerce prices (PriceRules prices by SKU).
@@ -278,6 +409,13 @@ Layout:
   "Prices entered with tax". PriceRules never adds or removes tax.
 - The base price warning only covers products the storefront priced recently (for logged-in,
   mapped customers), not the whole catalogue.
+
+## Uninstalling
+
+Deleting the plugin (Plugins → Delete) removes its options, its transients (cached prices, the
+call log, diagnostics, the pause after errors) and its WooCommerce log entries (source
+`pricerules`, database or files), on every site of a network. Orders keep their PriceRules line
+item meta: it is part of the order record.
 
 ## Next steps
 

@@ -183,7 +183,11 @@ class ExportScreen {
 				<?php foreach ( self::FILES as $file => $filename ) : ?>
 					<a class="button<?php echo str_contains( $file, 'skipped' ) ? '' : ' button-primary'; ?>"
 						data-file="<?php echo esc_attr( $file ); ?>"
-						<?php echo str_contains( $file, 'skipped' ) ? 'hidden' : ''; ?>
+						<?php
+						// Skipped-rows buttons stay hidden until the check finds skipped rows. The
+						// hidden attribute alone doesn't hide them: WordPress's .button CSS sets display.
+						echo str_contains( $file, 'skipped' ) ? 'hidden style="display:none"' : '';
+						?>
 						href="<?php echo esc_url( $this->download_url( $file ) ); ?>"
 					>
 						<?php
@@ -420,7 +424,8 @@ class ExportScreen {
 
 	/**
 	 * The box's script: counts each file in steps, shows the lines as text (never as HTML), then
-	 * shows the download buttons (and a skipped-rows link for a file with skipped rows).
+	 * shows the download buttons. A skipped-rows button is shown only for a file with skipped rows
+	 * (hidden attribute and display, since WordPress's .button CSS overrides the attribute).
 	 *
 	 * @param string   $box   Box element ID.
 	 * @param string[] $kinds Kinds, in order.
@@ -436,7 +441,7 @@ class ExportScreen {
 			. 'fetch(b.dataset.url,{method:"POST",credentials:"same-origin",body:f}).then(function(r){return r.json();}).then(function(j){'
 			. 'if(!j||!j.success){fail(j&&j.data&&j.data.message);return;}var r=j.data;'
 			. 'if(!r.done){show(done.concat(r.lines),o);step(r.next);return;}'
-			. 'done=done.concat(r.lines);var s=d.querySelector("[data-file=\'"+r.kind+"-skipped\']");if(s){s.hidden=r.skipped<1;}'
+			. 'done=done.concat(r.lines);var s=d.querySelector("[data-file=\'"+r.kind+"-skipped\']");if(s){s.hidden=r.skipped<1;s.style.display=r.skipped<1?"none":"";}'
 			. 'if(++i<kinds.length){show(done,o);step(1);return;}show(done,o);d.hidden=false;b.disabled=false;'
 			. '}).catch(function(){fail();});}step(1);});})();',
 			wp_json_encode( $box . '-check' ),

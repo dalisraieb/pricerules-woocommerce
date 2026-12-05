@@ -17,6 +17,7 @@ use PriceRules\WooCommerce\Safety\CurrencyGuard;
 use PriceRules\WooCommerce\Safety\Gate;
 use PriceRules\WooCommerce\Safety\PriceFormatCheck;
 use PriceRules\WooCommerce\Settings\Settings;
+use PriceRules\WooCommerce\Tests\Support\FakeProduct;
 use PriceRules\WooCommerce\Tests\TestCase;
 
 class NoticesTest extends TestCase {
@@ -47,8 +48,12 @@ class NoticesTest extends TestCase {
 
 	private function render( ?BasePriceMonitor $base_prices = null ): string {
 		ob_start();
-		$this->notices( $base_prices )->render();
-		return (string) ob_get_clean();
+		try {
+			$this->notices( $base_prices )->render();
+		} finally {
+			$html = (string) ob_get_clean();
+		}
+		return $html;
 	}
 
 	private function on_settings_tab(): void {
@@ -61,6 +66,12 @@ class NoticesTest extends TestCase {
 	}
 
 	private function base_prices_with_one_mismatch(): BasePriceMonitor {
+		// Defined here, whatever other tests left behind: the monitor re-reads the regular price
+		// through wc_get_product() whenever that function exists.
+		$product                = new FakeProduct( 10, 'BOLT-10', '12' );
+		$product->regular_price = '12';
+		Functions\when( 'wc_get_product' )->alias( fn( $id ) => 10 === (int) $id ? $product : false );
+
 		$this->transients[ BasePriceMonitor::TRANSIENT ] = array(
 			array(
 				10 => array(
@@ -87,6 +98,7 @@ class NoticesTest extends TestCase {
 
 		$this->assertStringContainsString( 'PriceRules prices may look wrong in this store.', $html );
 		$this->assertStringContainsString( '16,650', $html );
+		$this->assertStringContainsString( 'Typing 9.90 in a product price saves 990', $html );
 		$this->assertStringNotContainsString( 'PriceRules prices are not being applied', $html );
 	}
 
