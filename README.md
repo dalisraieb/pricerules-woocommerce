@@ -11,9 +11,9 @@ block checkout.
 - WooCommerce 11.3 only, with WordPress 7.1 and PHP 8.2.
 - Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
 - Other WooCommerce versions, multisite and CDN page caches are untested.
-- **Not tested:** the classic (shortcode) checkout, card payment gateways, and shortcodes, product
-  blocks, related products, upsells and cross-sells. Variable products on listings show the
-  store's price range.
+- **Not tested:** the classic (shortcode) checkout, card payment gateways, tag and search pages,
+  and shortcodes, product blocks, related products, upsells and cross-sells. Variable products on
+  listings show the store's price range.
 
 - [Quick start](#quick-start)
 - [What is priced where](#what-is-priced-where)
@@ -55,8 +55,8 @@ prices.
 | Classic (shortcode) checkout | Yes, confirmed again | not hand-tested | Same as the block checkout. |
 | Shop and category pages | Yes, simple products, quantity 1 | hand-tested | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
 | Tag and search pages, `[products]` and other product shortcodes, product blocks, related products, upsells, cross-sells | Yes, simple products, quantity 1 | not hand-tested | Same as shop and category pages. |
-| Orders | Recorded | – | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
-| Export (`products.csv`, `customers.csv`) | No | – | Read-only and no API call: `base_price` is the WooCommerce regular price. |
+| Orders | Recorded | hand-tested | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
+| Export (`products.csv`, `customers.csv`) | No | hand-tested (variable-product export not tested) | Read-only and no API call: `base_price` is the WooCommerce regular price. |
 | Price sorting, price filter, older All Products block, AJAX product lists | No | – | See [Known limits](#known-limits). |
 
 ## Plans and resolutions
