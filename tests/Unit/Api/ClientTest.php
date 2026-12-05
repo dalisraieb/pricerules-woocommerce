@@ -215,6 +215,7 @@ class ClientTest extends TestCase {
 		$string_price = self::resolve_body( array( array_merge( self::item( 'A', 5.0 ), array( 'final_price' => '5' ) ) ) );
 		$negative     = self::resolve_body( array( self::item( 'A', -1.0 ) ) );
 		$null_price   = self::resolve_body( array( self::item( 'A', null ) ) );
+		$keyed_items  = self::resolve_body( array( 1 => self::item( 'A', 5.0 ) ) );
 
 		return array(
 			'invalid JSON'           => array( '{"success": true, "data": ' ),
@@ -227,6 +228,7 @@ class ClientTest extends TestCase {
 			'price as a string'      => array( json_encode( $string_price ) ),
 			'negative price'         => array( json_encode( $negative ) ),
 			'rule without a price'   => array( json_encode( $null_price ) ),
+			'items as an object'     => array( json_encode( $keyed_items ) ),
 		);
 	}
 

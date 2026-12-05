@@ -291,7 +291,8 @@ class Client {
 		}
 		$data  = $body['data'];
 		$items = $data['items'] ?? null;
-		if ( ! is_array( $items ) || count( $items ) !== count( $lines ) || ! array_is_list( $items ) ) {
+		// A JSON array, not an object: keys 0, 1, 2… in order (array_is_list() needs WordPress 6.5).
+		if ( ! is_array( $items ) || count( $items ) !== count( $lines ) || array_values( $items ) !== $items ) {
 			return null;
 		}
 
