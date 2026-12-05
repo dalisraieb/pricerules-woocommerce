@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 class ReleaseHeadersTest extends TestCase {
 
-	private const VERSION = '0.1.0';
+	private const VERSION = '0.2.0';
 
 	/**
 	 * Header fields of a file: "Name: value" lines, as WordPress reads them.

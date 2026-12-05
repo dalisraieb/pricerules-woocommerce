@@ -3,7 +3,7 @@
  * Plugin Name:          PriceRules for WooCommerce
  * Plugin URI:           https://github.com/dalisraieb/pricerules-woocommerce
  * Description:          Shows logged-in B2B customers their own prices from the PriceRules API, on product pages, in the cart and at checkout. Guests keep WooCommerce's normal prices.
- * Version:              0.1.0
+ * Version:              0.2.0
  * Requires at least:    6.4
  * Requires PHP:         8.1
  * Requires Plugins:     woocommerce
@@ -19,7 +19,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PRICERULES_WC_VERSION', '0.1.0' );
+define( 'PRICERULES_WC_VERSION', '0.2.0' );
 define( 'PRICERULES_WC_FILE', __FILE__ );
 
 if ( is_readable( __DIR__ . '/vendor/autoload.php' ) ) {

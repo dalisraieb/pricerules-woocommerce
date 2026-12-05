@@ -5,8 +5,8 @@ Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own 
 
 ![The same product priced for a customer, an admin, a 10-unit order and a guest](assets/demo.gif)
 
-**Version 0.1.0.** Hand-tested on product pages, shop and category listings, the cart and the
-block checkout.
+**Version 0.2.0.** Hand-tested with 0.1.0 (0.2.0 keeps its pricing code) on product pages, shop
+and category listings, the cart and the block checkout.
 
 - WooCommerce 11.3 only, with WordPress 7.1 and PHP 8.2.
 - Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
@@ -25,7 +25,7 @@ block checkout.
 ## Quick start
 
 1. **Install.** In WordPress, go to Plugins → Add New Plugin → Upload Plugin, upload
-   `pricerules-for-woocommerce-0.1.0.zip` and activate it. WooCommerce must be active.
+   `pricerules-for-woocommerce-0.2.0.zip` and activate it. WooCommerce must be active.
 2. **Send your catalogue to PriceRules.** On WooCommerce → Settings → PriceRules, under *Export
    for PriceRules*, click *Check what will be exported*, then download `products.csv` and
    `customers.csv`. On the PriceRules Import page, upload products first, then customers. Create
