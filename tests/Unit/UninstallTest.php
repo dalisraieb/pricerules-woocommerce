@@ -25,6 +25,11 @@ class UninstallTest extends TestCase {
 	private string $uploads;
 
 	/**
+	 * WP_PLUGIN_DIR: a constant, so one folder for the whole run, emptied after each test.
+	 */
+	private static string $plugins_dir = '';
+
+	/**
 	 * Files deleted through wp_delete_file().
 	 *
 	 * @var string[]
@@ -36,6 +41,12 @@ class UninstallTest extends TestCase {
 		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 			define( 'WP_UNINSTALL_PLUGIN', 'pricerules-for-woocommerce/pricerules-for-woocommerce.php' );
 		}
+		if ( ! defined( 'WP_PLUGIN_DIR' ) ) {
+			define( 'WP_PLUGIN_DIR', sys_get_temp_dir() . '/pricerules-uninstall-plugins-' . bin2hex( random_bytes( 4 ) ) );
+		}
+		self::$plugins_dir = WP_PLUGIN_DIR;
+		// The copy being deleted is still on disk while uninstall.php runs.
+		$this->install_copy( 'pricerules-for-woocommerce/pricerules-for-woocommerce.php' );
 		$this->configure();
 
 		$this->wpdb       = new FakeWpdb();
@@ -62,8 +73,28 @@ class UninstallTest extends TestCase {
 		}
 		rmdir( $this->uploads . '/wc-logs' );
 		rmdir( $this->uploads );
+		foreach ( (array) glob( self::$plugins_dir . '/*/*' ) as $file ) {
+			unlink( $file );
+		}
+		foreach ( (array) glob( self::$plugins_dir . '/*' ) as $dir ) {
+			rmdir( $dir );
+		}
+		rmdir( self::$plugins_dir );
 		unset( $GLOBALS['wpdb'] );
 		parent::tearDown();
+	}
+
+	/**
+	 * Puts a plugin main file under WP_PLUGIN_DIR.
+	 *
+	 * @param string $basename Folder and file, as WordPress names plugins.
+	 */
+	private function install_copy( string $basename ): void {
+		$path = self::$plugins_dir . '/' . $basename;
+		if ( ! is_dir( dirname( $path ) ) ) {
+			mkdir( dirname( $path ), 0777, true );
+		}
+		file_put_contents( $path, '<?php' );
 	}
 
 	private function uninstall(): void {
@@ -201,6 +232,52 @@ class UninstallTest extends TestCase {
 
 		$this->assertSame( self::kept( self::option_rows() ), array_keys( $this->wpdb->option_rows['wp_options'] ) );
 		$this->assertSame( self::kept( self::option_rows() ), array_keys( $this->wpdb->option_rows['wp_2_options'] ) );
+	}
+
+	public function test_other_plugins_in_the_plugins_folder_do_not_stop_the_cleanup(): void {
+		$this->wpdb->option_rows['wp_options'] = self::option_rows();
+		$this->install_copy( 'woocommerce/woocommerce.php' );
+		$this->install_copy( 'pricerules-woocommerce-helper/helper.php' );
+
+		$this->uninstall();
+
+		$this->assertSame( self::kept( self::option_rows() ), array_keys( $this->wpdb->option_rows['wp_options'] ) );
+	}
+
+	/**
+	 * Copies of the plugin that share its settings.
+	 *
+	 * @return array<string, array{string}>
+	 */
+	public static function other_copies(): array {
+		return array(
+			'0.1.0 folder'           => array( 'pricerules-woocommerce/pricerules-woocommerce.php' ),
+			'GitHub download folder' => array( 'pricerules-woocommerce-main/pricerules-woocommerce.php' ),
+			'second new-slug copy'   => array( 'pricerules-for-woocommerce-2/pricerules-for-woocommerce.php' ),
+		);
+	}
+
+	/**
+	 * @dataProvider other_copies
+	 */
+	public function test_nothing_is_removed_while_another_copy_is_installed( string $other_copy ): void {
+		$this->install_copy( $other_copy );
+		$this->wpdb->option_rows['wp_options']    = self::option_rows();
+		$this->wpdb->tables['wp_woocommerce_log'] = array(
+			array(
+				'log_id' => 1,
+				'source' => 'pricerules',
+			),
+		);
+		$this->transients = array( ApiLog::TRANSIENT => array( array(), 300 ) );
+		file_put_contents( $this->uploads . '/wc-logs/pricerules-2026-12-05-0123456789abcdef.log', 'x' );
+
+		$this->uninstall();
+
+		$this->assertSame( array_keys( self::option_rows() ), array_keys( $this->wpdb->option_rows['wp_options'] ) );
+		$this->assertSame( array( 1 ), array_column( $this->wpdb->tables['wp_woocommerce_log'], 'log_id' ) );
+		$this->assertSame( array( ApiLog::TRANSIENT ), array_keys( $this->transients ) );
+		$this->assertSame( array(), $this->deleted_files );
 	}
 
 	public function test_it_does_nothing_outside_an_uninstall(): void {
