@@ -112,7 +112,7 @@ class DiagnosticsPanel {
 		foreach ( $entries as $entry ) {
 			$cells = array(
 				self::format_time( $entry['time'] ),
-				ApiLog::KIND_TEST === $entry['kind'] ? __( 'Connection test', 'pricerules-woocommerce' ) : __( 'Prices', 'pricerules-woocommerce' ),
+				self::kind_label( $entry['kind'] ),
 				$entry['status'] > 0 ? (string) $entry['status'] : __( 'no response', 'pricerules-woocommerce' ),
 				/* translators: %d: milliseconds */
 				sprintf( __( '%d ms', 'pricerules-woocommerce' ), $entry['duration_ms'] ),
@@ -128,6 +128,22 @@ class DiagnosticsPanel {
 		}
 		echo '</tbody></table>';
 		echo '<p class="description">' . esc_html__( 'No keys, customer codes, emails, SKUs or prices are kept. Details of each error are in WooCommerce → Status → Logs, source "pricerules".', 'pricerules-woocommerce' ) . '</p>';
+	}
+
+	/**
+	 * What a call was for.
+	 *
+	 * @param string $kind ApiLog::KIND_*.
+	 */
+	private static function kind_label( string $kind ): string {
+		switch ( $kind ) {
+			case ApiLog::KIND_TEST:
+				return __( 'Connection test', 'pricerules-woocommerce' );
+			case ApiLog::KIND_LISTING:
+				return __( 'Listing prices', 'pricerules-woocommerce' );
+			default:
+				return __( 'Prices', 'pricerules-woocommerce' );
+		}
 	}
 
 	/**

@@ -20,8 +20,8 @@ defined( 'ABSPATH' ) || exit;
  * mark the page uncacheable and filter the prices WooCommerce reads.
  *
  * Nothing is written: no product, meta or price is ever saved. Prices only change in memory, for
- * this request, for the products of this page. Related products keep WooCommerce's prices; the
- * cart's own product objects are priced by CartPricing (at their cart quantity), never here.
+ * this request, for the products of this page. Related products and upsells are priced by
+ * ListingPriceFilter; the cart's own product objects are priced by CartPricing (at their cart quantity), never here.
  */
 class ProductPriceFilter {
 
@@ -145,6 +145,7 @@ class ProductPriceFilter {
 
 		// This page now shows one customer's prices.
 		$this->page_cache->disable();
+		$this->page_cache->mark_applied();
 
 		add_filter( 'woocommerce_product_get_price', array( $this, 'filter_price' ), 99, 2 );
 		add_filter( 'woocommerce_product_variation_get_price', array( $this, 'filter_price' ), 99, 2 );

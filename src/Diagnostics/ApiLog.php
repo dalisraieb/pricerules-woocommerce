@@ -24,6 +24,7 @@ class ApiLog {
 
 	public const KIND_RESOLVE = 'resolve';
 	public const KIND_TEST    = 'test';
+	public const KIND_LISTING = 'listing';
 
 	/** Result of a call that returned usable prices. */
 	public const RESULT_OK = 'OK';
@@ -31,7 +32,7 @@ class ApiLog {
 	/**
 	 * Add an entry (newest first).
 	 *
-	 * @param string $kind        KIND_RESOLVE or KIND_TEST.
+	 * @param string $kind        KIND_RESOLVE, KIND_LISTING or KIND_TEST.
 	 * @param int    $status      HTTP status, 0 when there was no response.
 	 * @param int    $duration_ms Duration in milliseconds.
 	 * @param int    $lines       Product lines in the request.

@@ -66,6 +66,12 @@ class DiagnosticsPanelTest extends TestCase {
 		$this->assertStringNotContainsString( self::API_KEY, $html );
 	}
 
+	public function test_listing_calls_are_labelled_listing_prices(): void {
+		( new ApiLog() )->record( ApiLog::KIND_LISTING, 200, 210, 16, ApiLog::RESULT_OK, 'req_list' );
+
+		$this->assertStringContainsString( '<td>Listing prices</td><td>200</td><td>210 ms</td><td>16</td><td>OK</td><td>req_list</td>', $this->render() );
+	}
+
 	public function test_nothing_for_users_without_access(): void {
 		Functions\when( 'current_user_can' )->justReturn( false );
 

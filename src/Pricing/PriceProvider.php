@@ -9,6 +9,7 @@ namespace PriceRules\WooCommerce\Pricing;
 
 use PriceRules\WooCommerce\Api\Client;
 use PriceRules\WooCommerce\Api\PriceQuote;
+use PriceRules\WooCommerce\Diagnostics\ApiLog;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -34,9 +35,10 @@ class PriceProvider {
 	 * @param string             $customer_id PriceRules customer_id (never empty).
 	 * @param array<int, string> $skus        Product ID => SKU (SKU never empty).
 	 * @param int                $quantity    Quantity to price.
+	 * @param string             $kind        How the call is shown in the call log (ApiLog::KIND_*).
 	 * @return array<int, PriceQuote> Product ID => quote.
 	 */
-	public function quotes( string $customer_id, array $skus, int $quantity = 1 ): array {
+	public function quotes( string $customer_id, array $skus, int $quantity = 1, string $kind = ApiLog::KIND_RESOLVE ): array {
 		if ( '' === $customer_id || ! $skus ) {
 			return array();
 		}
@@ -61,7 +63,7 @@ class PriceProvider {
 			$request[ $sku ] = $quantity;
 		}
 
-		$resolved = $this->client->resolve( $customer_id, $request );
+		$resolved = $this->client->resolve( $customer_id, $request, $kind );
 		if ( null === $resolved ) {
 			// Failure: nothing is cached, WooCommerce's prices stay for the missing products.
 			return $quotes;

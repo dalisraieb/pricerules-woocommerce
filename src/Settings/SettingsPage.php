@@ -45,6 +45,7 @@ class SettingsPage {
 		add_action( 'woocommerce_admin_field_' . self::TEST_FIELD_TYPE, array( $this, 'render_test_connection_field' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::API_KEY, array( $this, 'sanitize_api_key' ), 10, 3 );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::CACHE_TTL, array( Settings::class, 'clamp_ttl' ) );
+		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::LISTING_LIMIT, array( Settings::class, 'clamp_listing_limit' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::WORKSPACE_CURRENCY, array( $this, 'sanitize_currency' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::CUSTOMER_META_KEY, array( $this, 'sanitize_meta_key' ) );
 		add_filter( 'woocommerce_admin_settings_sanitize_option_' . Settings::EXPORT_GROUP_META_KEY, array( $this, 'sanitize_export_meta_key' ) );
@@ -93,7 +94,7 @@ class SettingsPage {
 				'id'    => Settings::PREFIX . 'section',
 				'type'  => 'title',
 				'title' => __( 'PriceRules', 'pricerules-woocommerce' ),
-				'desc'  => __( 'Logged-in customers see their own prices from PriceRules on product pages, in the cart and at checkout. Guests keep WooCommerce\'s normal prices. On product pages and in the cart, an error or timeout also keeps WooCommerce\'s prices; at checkout, the setting below decides. Nothing is written to your products.', 'pricerules-woocommerce' )
+				'desc'  => __( 'Logged-in customers see their own prices from PriceRules on product pages, shop and category pages, in the cart and at checkout. Guests keep WooCommerce\'s normal prices. On product pages, listings and in the cart, an error or timeout also keeps WooCommerce\'s prices; at checkout, the setting below decides. Nothing is written to your products.', 'pricerules-woocommerce' )
 					. "\n\n" . sprintf(
 						'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
 						esc_url( self::APP_URL ),
@@ -168,6 +169,31 @@ class SettingsPage {
 				'custom_attributes' => array(
 					'min'  => Settings::MIN_CACHE_TTL,
 					'max'  => Settings::MAX_CACHE_TTL,
+					'step' => 1,
+				),
+			),
+			array(
+				'id'       => Settings::LISTING_PRICES,
+				'type'     => 'checkbox',
+				'title'    => __( 'Shop and category pages', 'pricerules-woocommerce' ),
+				'desc'     => __( 'Show PriceRules prices on shop and category pages', 'pricerules-woocommerce' ),
+				'desc_tip' => __( 'Also product tags, search results, the [products] shortcode, product blocks, related products, upsells and cross-sells. Each product shown counts as one resolution (cached answers excepted). Variable products keep WooCommerce\'s price or range there; they get PriceRules prices on their product page. Switch this off to save resolutions.', 'pricerules-woocommerce' ),
+				'default'  => 'yes',
+			),
+			array(
+				'id'                => Settings::LISTING_LIMIT,
+				'type'              => 'number',
+				'title'             => __( 'Products priced per page', 'pricerules-woocommerce' ),
+				'desc'              => sprintf(
+					/* translators: 1: minimum, 2: maximum */
+					__( 'At most this many products get PriceRules prices on one page view of a listing; the rest show WooCommerce prices (%1$d–%2$d).', 'pricerules-woocommerce' ),
+					Settings::MIN_LISTING_LIMIT,
+					Settings::MAX_LISTING_LIMIT
+				),
+				'default'           => (string) Settings::DEFAULT_LISTING_LIMIT,
+				'custom_attributes' => array(
+					'min'  => Settings::MIN_LISTING_LIMIT,
+					'max'  => Settings::MAX_LISTING_LIMIT,
 					'step' => 1,
 				),
 			),

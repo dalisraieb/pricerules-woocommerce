@@ -26,6 +26,8 @@ class Settings {
 	public const WORKSPACE_CURRENCY = self::PREFIX . 'workspace_currency';
 	public const PRICERULES_WINS    = self::PREFIX . 'pricerules_wins';
 	public const CHECKOUT_FALLBACK  = self::PREFIX . 'checkout_unavailable';
+	public const LISTING_PRICES     = self::PREFIX . 'listing_prices';
+	public const LISTING_LIMIT      = self::PREFIX . 'listing_limit';
 
 	/** Export: where the customers.csv "group" column comes from. */
 	public const EXPORT_GROUP_SOURCE = self::PREFIX . 'export_group_source';
@@ -57,6 +59,11 @@ class Settings {
 	public const DEFAULT_CACHE_TTL = 300;
 	public const MIN_CACHE_TTL     = 30;
 	public const MAX_CACHE_TTL     = 3600;
+
+	/** Products priced on listings per page view (default, and limits: one API request holds 500). */
+	public const DEFAULT_LISTING_LIMIT = 48;
+	public const MIN_LISTING_LIMIT     = 1;
+	public const MAX_LISTING_LIMIT     = 500;
 
 	/**
 	 * Whether the on/off switch is on (default off).
@@ -135,6 +142,30 @@ class Settings {
 		return self::CHECKOUT_USE_WOOCOMMERCE === get_option( self::CHECKOUT_FALLBACK, self::CHECKOUT_BLOCK )
 			? self::CHECKOUT_USE_WOOCOMMERCE
 			: self::CHECKOUT_BLOCK;
+	}
+
+	/**
+	 * Whether shop, category and other product listings show PriceRules prices (default on).
+	 */
+	public function listing_prices(): bool {
+		return 'yes' === get_option( self::LISTING_PRICES, 'yes' );
+	}
+
+	/**
+	 * Products priced on listings per page view, clamped to [MIN_LISTING_LIMIT, MAX_LISTING_LIMIT].
+	 */
+	public function listing_limit(): int {
+		return self::clamp_listing_limit( get_option( self::LISTING_LIMIT, self::DEFAULT_LISTING_LIMIT ) );
+	}
+
+	/**
+	 * Clamp a listing limit to the allowed range.
+	 *
+	 * @param mixed $value Raw option value.
+	 */
+	public static function clamp_listing_limit( $value ): int {
+		$limit = is_numeric( $value ) ? (int) $value : self::DEFAULT_LISTING_LIMIT;
+		return max( self::MIN_LISTING_LIMIT, min( self::MAX_LISTING_LIMIT, $limit ) );
 	}
 
 	/**

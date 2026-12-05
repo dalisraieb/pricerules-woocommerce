@@ -21,6 +21,7 @@ use PriceRules\WooCommerce\Safety\CurrencyGuard;
 use PriceRules\WooCommerce\Safety\Gate;
 use PriceRules\WooCommerce\Settings\Settings;
 use PriceRules\WooCommerce\Tests\Support\FakeProduct;
+use PriceRules\WooCommerce\Tests\Support\RecordingPageCache;
 use PriceRules\WooCommerce\Tests\TestCase;
 
 class ProductPriceFilterTest extends TestCase {
@@ -244,6 +245,25 @@ class ProductPriceFilterTest extends TestCase {
 		$page_cache->disable();
 
 		$this->assertTrue( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE );
+	}
+
+	public function test_a_priced_product_page_sends_the_applied_header(): void {
+		Functions\when( 'nocache_headers' )->justReturn( null );
+		$this->page_cache  = new RecordingPageCache();
+		$this->responses[] = self::http( 200, self::resolve_body( array( self::item( 'BOLT-10', 8.0 ) ) ) );
+
+		$this->filter()->prepare();
+
+		$this->assertSame( array( 'X-PriceRules: applied' ), $this->page_cache->headers );
+	}
+
+	public function test_an_unpriced_product_page_has_no_applied_header(): void {
+		$this->page_cache  = new RecordingPageCache();
+		$this->responses[] = self::http( 200, self::resolve_body( array( self::item( 'BOLT-10', 10.0, 'NO_RULE' ) ) ) );
+
+		$this->filter()->prepare();
+
+		$this->assertSame( array(), $this->page_cache->headers );
 	}
 
 	public function test_a_lower_active_sale_price_is_kept_on_the_product_page(): void {

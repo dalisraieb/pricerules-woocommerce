@@ -85,15 +85,16 @@ class Client {
 	 *
 	 * @param string             $customer_id PriceRules customer_id (never empty).
 	 * @param array<string, int> $products    SKU => quantity, at most MAX_PRODUCTS.
+	 * @param string             $kind        How the call is shown in the call log (ApiLog::KIND_RESOLVE or KIND_LISTING).
 	 * @return array<string, PriceQuote>|null SKU => quote, or null when nothing can be trusted.
 	 */
-	public function resolve( string $customer_id, array $products ): ?array {
+	public function resolve( string $customer_id, array $products, string $kind = ApiLog::KIND_RESOLVE ): ?array {
 		if ( '' === $this->api_key || '' === $customer_id || ! $products ) {
 			return null;
 		}
 		if ( count( $products ) > self::MAX_PRODUCTS ) {
 			$this->logger->warning( 'Too many SKUs for one request; WooCommerce prices kept.', array( 'skus' => count( $products ) ) );
-			$this->api_log?->record( ApiLog::KIND_RESOLVE, 0, 0, count( $products ), 'TOO_MANY_SKUS' );
+			$this->api_log?->record( $kind, 0, 0, count( $products ), 'TOO_MANY_SKUS' );
 			return null;
 		}
 		if ( $this->in_backoff() ) {
@@ -121,7 +122,7 @@ class Client {
 				'PriceRules API unreachable or timed out; WooCommerce prices kept.',
 				array( 'error' => $response->get_error_code() . ': ' . $response->get_error_message() )
 			);
-			$this->api_log?->record( ApiLog::KIND_RESOLVE, 0, $duration_ms, count( $lines ), self::transport_error_code( $response ) );
+			$this->api_log?->record( $kind, 0, $duration_ms, count( $lines ), self::transport_error_code( $response ) );
 			$this->start_backoff( self::ERROR_BACKOFF );
 			return null;
 		}
@@ -131,14 +132,14 @@ class Client {
 		$request_id = (string) wp_remote_retrieve_header( $response, 'x-request-id' );
 
 		if ( 200 !== $status ) {
-			$this->api_log?->record( ApiLog::KIND_RESOLVE, $status, $duration_ms, count( $lines ), self::error_code( is_array( $body ) ? $body : null ), $request_id );
+			$this->api_log?->record( $kind, $status, $duration_ms, count( $lines ), self::error_code( is_array( $body ) ? $body : null ), $request_id );
 			$this->handle_error_status( $status, $response, is_array( $body ) ? $body : null );
 			return null;
 		}
 
 		$quotes = $this->parse( $body, $lines, $customer_id );
 		if ( null === $quotes ) {
-			$this->api_log?->record( ApiLog::KIND_RESOLVE, $status, $duration_ms, count( $lines ), 'UNEXPECTED_RESPONSE', $request_id );
+			$this->api_log?->record( $kind, $status, $duration_ms, count( $lines ), 'UNEXPECTED_RESPONSE', $request_id );
 			$this->logger->error(
 				'Unexpected response from the PriceRules API; WooCommerce prices kept.',
 				array( 'request_id' => $request_id )
@@ -146,7 +147,7 @@ class Client {
 			return null;
 		}
 
-		$this->api_log?->record( ApiLog::KIND_RESOLVE, $status, $duration_ms, count( $lines ), ApiLog::RESULT_OK, $request_id );
+		$this->api_log?->record( $kind, $status, $duration_ms, count( $lines ), ApiLog::RESULT_OK, $request_id );
 		return $quotes;
 	}
 
