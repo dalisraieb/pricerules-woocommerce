@@ -16,12 +16,29 @@ tab with "Test connection", and the export check.
   and shortcodes, product blocks, related products, upsells and cross-sells. Variable products on
   listings show the store's price range.
 
+- [Page caching](#page-caching)
 - [Quick start](#quick-start)
 - [What is priced where](#what-is-priced-where)
 - [Plans and resolutions](#plans-and-resolutions)
 - [Troubleshooting](#troubleshooting)
 - [Caching](#caching)
 - [Known limits](#known-limits)
+
+## Page caching
+
+PriceRules prices are for logged-in customers. On any page where the plugin applied a PriceRules
+price, it marks the page as not cacheable (`DONOTCACHEPAGE` and no-cache headers) and sends an
+`X-PriceRules: applied` header.
+
+If you use a page-cache plugin or a CDN full-page cache, do not cache pages for logged-in users.
+Before going live, test on a staging site with two customer accounts and a guest window: load a
+product page as customer A, then the same URL as customer B and as a guest. Each should see only
+their own price, and the guest the normal price.
+
+- **Tested:** WP Super Cache.
+- **Not tested:** CDN full-page caches and other cache plugins.
+
+More detail in [Caching](#caching).
 
 ## Quick start
 
@@ -114,9 +131,9 @@ about it.
 
 ## Caching
 
-- **Page caches.** Pages showing a PriceRules price set `DONOTCACHEPAGE` and send no-cache headers,
-  so WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache and most hosting caches don't
-  store them. Most page caches also skip logged-in users entirely. If a cache or CDN in front of
+- **Page caches.** Pages showing a PriceRules price set `DONOTCACHEPAGE` and send no-cache headers.
+  Tested with WP Super Cache; other cache plugins, hosting caches and CDN full-page caches are not
+  tested (see [Page caching](#page-caching)). If a cache or CDN in front of
   WordPress serves cached pages to logged-in users regardless of headers, exclude logged-in users
   (the `wordpress_logged_in_*` cookie) or customers would see each other's prices.
 - **Check a page:** `X-PriceRules: applied` is sent on every page where a PriceRules price was
