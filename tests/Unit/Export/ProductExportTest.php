@@ -325,6 +325,9 @@ class ProductExportTest extends TestCase {
 		list( $csv, $run ) = $this->export();
 
 		$this->assertSame( array( 'OK-1', '-10-BLUE' ), array_keys( self::by_sku( $csv ) ) );
+		// The dash SKU is written with one space in front (the import trims it); others as stored.
+		$this->assertStringContainsString( Csv::EOL . 'OK-1,Fine,10,,' . Csv::EOL, $csv );
+		$this->assertStringContainsString( Csv::EOL . ' -10-BLUE,Dash SKU is allowed,10,,' . Csv::EOL, $csv );
 		$this->assertSame(
 			array(
 				Skip::NO_SKU          => 2,

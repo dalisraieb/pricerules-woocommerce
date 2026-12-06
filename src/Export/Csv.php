@@ -58,8 +58,9 @@ final class Csv {
 
 	/**
 	 * Whether a SKU or customer code must be skipped: it starts with = + @, a tab or a line break.
-	 * Those are never changed (the code must match what the store sends), so the row is left out.
-	 * A leading "-" is allowed: SKUs such as "-10-BLUE" exist, and PriceRules treats them as text.
+	 * Those rows are left out and reported. A leading "-" is allowed (SKUs such as "-10-BLUE"
+	 * exist): protect() writes it with one space in front, which PriceRules' import removes from
+	 * SKU and customer code values, so the imported value is unchanged.
 	 *
 	 * @param string $value SKU or customer code.
 	 */
@@ -68,10 +69,12 @@ final class Csv {
 	}
 
 	/**
-	 * A free-text value (name, category, group) made safe to open in a spreadsheet: when it starts
-	 * with = + - @, a tab or a line break, one space is put in front. Spreadsheets then read the
-	 * cell as text, and PriceRules trims spaces around values before saving, so the imported value
-	 * is unchanged. Any other value is returned as it is.
+	 * A value made safe to open in a spreadsheet: when it starts with = + - @, a tab or a line
+	 * break, one space is put in front. Spreadsheets then read the cell as text, and PriceRules
+	 * trims spaces around values before saving, so the imported value is unchanged. Any other
+	 * value is returned as it is. Every value of a file or report goes through it: names,
+	 * categories and groups, and SKUs and customer codes (which can only start with "-" here:
+	 * is_unsafe_identifier() skipped the rest).
 	 *
 	 * @param string $value Value.
 	 */

@@ -143,7 +143,7 @@ class CustomerExport implements Dataset {
 		return Candidate::row(
 			$id,
 			$code,
-			array( $code, Csv::protect( $name ), $country, Csv::protect( $group ) ),
+			array( Csv::protect( $code ), Csv::protect( $name ), Csv::protect( $country ), Csv::protect( $group ) ),
 			'',
 			$group
 		);

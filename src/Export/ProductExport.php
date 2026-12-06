@@ -144,7 +144,7 @@ class ProductExport implements Dataset {
 			$id,
 			$sku,
 			array(
-				$sku,
+				Csv::protect( $sku ),
 				Csv::protect( '' !== $name ? $name : trim( $sku ) ),
 				$base_price,
 				Csv::protect( $this->first_category( $product, $parent_id ) ),
