@@ -5,22 +5,6 @@ Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own 
 
 ![The same product priced for a customer, an admin, a 10-unit order and a guest](assets/demo.gif)
 
-## Page caching
-
-PriceRules prices are for logged-in customers. On any page where the plugin applied a PriceRules
-price, it marks the page as not cacheable (`DONOTCACHEPAGE` and no-cache headers) and sends an
-`X-PriceRules: applied` header.
-
-If you use a page-cache plugin or a CDN full-page cache, do not cache pages for logged-in users.
-Before going live, test on a staging site with two customer accounts and a guest window: load a
-product page as customer A, then the same URL as customer B and as a guest. Each should see only
-their own price, and the guest the normal price.
-
-- **Tested:** WP Super Cache.
-- **Not tested:** CDN full-page caches and other cache plugins.
-
-More detail in [Caching](#caching).
-
 **Version 0.2.0.** Hand-tested on 5 December 2026 on WooCommerce 11.3, WordPress 7.1 and PHP 8.2:
 the product page, shop listings, the cart (quantity break and coupon), the block checkout with
 cash on delivery (order recorded with the PriceRules price, store price and reason), the settings
@@ -39,6 +23,22 @@ tab with "Test connection", and the export check.
 - [Troubleshooting](#troubleshooting)
 - [Caching](#caching)
 - [Known limits](#known-limits)
+
+## Page caching
+
+PriceRules prices are for logged-in customers. On any page where the plugin applied a PriceRules
+price, it marks the page as not cacheable (`DONOTCACHEPAGE` and no-cache headers) and sends an
+`X-PriceRules: applied` header.
+
+If you use a page-cache plugin or a CDN full-page cache, do not cache pages for logged-in users.
+Before going live, test on a staging site with two customer accounts and a guest window: load a
+product page as customer A, then the same URL as customer B and as a guest. Each should see only
+their own price, and the guest the normal price.
+
+- **Tested:** WP Super Cache.
+- **Not tested:** CDN full-page caches and other cache plugins.
+
+More detail in [Caching](#caching).
 
 ## Quick start
 
