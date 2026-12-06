@@ -1,5 +1,7 @@
 # PriceRules for WooCommerce
 
+Available on WordPress.org: https://wordpress.org/plugins/pricerules-for-woocommerce/
+
 Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own prices from the
 [PriceRules](https://pricerules.app) API.
 
@@ -52,8 +54,15 @@ More detail in [Caching](#caching).
 
 ## Quick start
 
-1. **Install.** In WordPress, go to Plugins → Add New Plugin → Upload Plugin, upload
-   `pricerules-for-woocommerce-0.2.1.zip` and activate it. WooCommerce must be active.
+1. **Install.** WooCommerce must be active. Either route works:
+   - **From WordPress.org.** In WordPress, go to Plugins → Add New Plugin, search for
+     "PriceRules for WooCommerce", install and activate it. Or download the zip from
+     https://wordpress.org/plugins/pricerules-for-woocommerce/ and upload it as below. A new
+     plugin can take a day or two to show up in the in-dashboard search.
+   - **From GitHub.** Download `pricerules-for-woocommerce-0.2.1.zip` from the
+     [0.2.1 release](https://github.com/dalisraieb/pricerules-woocommerce/releases/tag/v0.2.1).
+     In WordPress, go to Plugins → Add New Plugin → Upload Plugin, upload
+     `pricerules-for-woocommerce-0.2.1.zip` and activate it.
 2. **Send your catalogue to PriceRules.** On WooCommerce → Settings → PriceRules, under *Export
    for PriceRules*, click *Check what will be exported*, then download `products.csv` and
    `customers.csv`. On the PriceRules Import page, upload products first, then customers. Create
