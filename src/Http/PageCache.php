@@ -12,12 +12,12 @@ defined( 'ABSPATH' ) || exit;
 /**
  * A page showing one customer's price must never be cached and served to someone else.
  *
- * Headers are sent as soon as a price applies. A listing can be priced after output has started
- * (a [products] shortcode, a product block, related products): then the page is held in an output
- * buffer (hold_output(), started before the template for customers who may get listing prices) and
- * the headers still pending are sent on shutdown, before WordPress flushes the buffers. If output
- * reached the browser anyway (a theme or plugin flushed early), headers can't be sent:
- * DONOTCACHEPAGE is still defined, which page-cache plugins read when the page ends.
+ * Headers are sent as soon as they are due, if output has not started. No output buffer is used.
+ * A listing can be priced after output has started (a [products] shortcode, a product block,
+ * related products): the page was already marked uncacheable before the template for every
+ * customer who could be priced (ListingPriceFilter::prepare()), and DONOTCACHEPAGE, which
+ * page-cache plugins read when the page ends, is defined again; only "X-PriceRules: applied"
+ * can no longer be sent then.
  */
 class PageCache {
 
@@ -53,15 +53,8 @@ class PageCache {
 	private bool $applied_sent = false;
 
 	/**
-	 * Whether hold_output() started a buffer.
-	 *
-	 * @var bool
-	 */
-	private bool $holding = false;
-
-	/**
 	 * Mark the current response as uncacheable: DONOTCACHEPAGE for page-cache plugins, and
-	 * no-cache headers for proxies and CDNs (now, or on shutdown if output has started).
+	 * no-cache headers for proxies and CDNs (if output has not started yet).
 	 */
 	public function disable(): void {
 		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
@@ -72,7 +65,8 @@ class PageCache {
 	}
 
 	/**
-	 * A PriceRules price was applied in this request: send "X-PriceRules: applied".
+	 * A PriceRules price was applied in this request: send "X-PriceRules: applied" if output has
+	 * not started yet.
 	 */
 	public function mark_applied(): void {
 		$this->applied = true;
@@ -84,25 +78,6 @@ class PageCache {
 	 */
 	public function is_applied(): bool {
 		return $this->applied;
-	}
-
-	/**
-	 * Hold the page in an output buffer, so headers can still be sent if a price applies later in
-	 * the page. Once per request; WordPress flushes the buffer on shutdown.
-	 */
-	public function hold_output(): void {
-		if ( $this->holding || $this->headers_already_sent() ) {
-			return;
-		}
-		$this->holding = true;
-		$this->start_buffer();
-	}
-
-	/**
-	 * On shutdown, before WordPress flushes output buffers: send the headers still pending.
-	 */
-	public function send_pending(): void {
-		$this->send();
 	}
 
 	/**
@@ -139,12 +114,5 @@ class PageCache {
 	 */
 	protected function send_header( string $header ): void {
 		header( $header );
-	}
-
-	/**
-	 * Start an output buffer.
-	 */
-	protected function start_buffer(): void {
-		ob_start();
 	}
 }

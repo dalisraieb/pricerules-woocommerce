@@ -137,10 +137,6 @@ final class Plugin {
 		( new ProductPriceFilter( $gate, $provider, $page_cache, $cart, $sale, $base_prices ) )->register();
 		( new ListingPriceFilter( $gate, $provider, $settings, $page_cache, $cart, $sale, $base_prices ) )->register();
 
-		// Headers for prices applied after output started (listings further down a page): before
-		// WordPress flushes the output buffers (shutdown, priority 1).
-		add_action( 'shutdown', array( $page_cache, 'send_pending' ), 0 );
-
 		// Base price comparisons are written once, after the page is sent.
 		add_action( 'shutdown', array( $base_prices, 'flush' ) );
 	}

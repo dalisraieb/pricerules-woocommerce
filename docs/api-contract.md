@@ -234,9 +234,11 @@ treated as a failure), total timeout 2.5 s, no retries.
   to the rest of the page, so a second listing on the same page doesn't wait again.
 - The call log records these calls as kind `listing` ("Listing prices"): duration, line count,
   result, `X-Request-Id`. No SKUs or prices.
-- A page where any price was applied gets `DONOTCACHEPAGE`, no-cache headers and
-  `X-PriceRules: applied` (also on product pages, cart and checkout; never for guests or when
-  nothing was applied).
+- Every page for a logged-in customer who could be priced gets `DONOTCACHEPAGE` and no-cache
+  headers on `template_redirect`, before any output. `X-PriceRules: applied` is sent when a price
+  was applied before output started (also on product pages, cart and checkout; never for guests
+  or when nothing was applied). A listing priced while the page renders (shortcodes, blocks,
+  related products, upsells, cross-sells) can no longer send it. No output buffer is used.
 
 ### Cart
 

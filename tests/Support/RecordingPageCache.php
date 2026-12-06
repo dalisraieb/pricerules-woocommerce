@@ -1,6 +1,6 @@
 <?php
 /**
- * A PageCache that records headers and buffering instead of sending them.
+ * A PageCache that records headers instead of sending them.
  *
  * @package PriceRules\WooCommerce\Tests
  */
@@ -22,13 +22,6 @@ class RecordingPageCache extends PageCache {
 	public array $headers = array();
 
 	/**
-	 * Output buffers started.
-	 *
-	 * @var int
-	 */
-	public int $buffers = 0;
-
-	/**
 	 * Whether output has started.
 	 *
 	 * @var bool
@@ -41,9 +34,5 @@ class RecordingPageCache extends PageCache {
 
 	protected function send_header( string $header ): void {
 		$this->headers[] = $header;
-	}
-
-	protected function start_buffer(): void {
-		++$this->buffers;
 	}
 }

@@ -135,13 +135,19 @@ class ListingPriceFilter {
 	/**
 	 * On template_redirect: decide whether this visitor gets listing prices, and price the main
 	 * query's products (shop, category, tag, search) before any output.
+	 *
+	 * A customer who could be priced gets DONOTCACHEPAGE and no-cache headers now, before any
+	 * output: a listing, or the cart, may still be priced while the page renders, when headers can
+	 * no longer be sent. No output buffer is used.
 	 */
 	public function prepare(): void {
-		if ( ! $this->settings->listing_prices() ) {
-			return;
-		}
 		$customer_id = $this->gate->customer_for_current_user();
 		if ( '' === $customer_id ) {
+			return;
+		}
+		$this->page_cache->disable();
+
+		if ( ! $this->settings->listing_prices() ) {
 			return;
 		}
 		$this->customer_id = $customer_id;
@@ -154,11 +160,6 @@ class ListingPriceFilter {
 				// A single product page's own product is ProductPriceFilter's (variations included).
 				$this->seen[ (int) $wp_query->get_queried_object_id() ] = true;
 			}
-		}
-
-		if ( ! $this->page_cache->is_applied() ) {
-			// A listing further down the page may still be priced: keep headers sendable until then.
-			$this->page_cache->hold_output();
 		}
 	}
 
