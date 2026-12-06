@@ -5,10 +5,12 @@ Open-source (MIT) WordPress plugin that shows logged-in B2B customers their own 
 
 ![The same product priced for a customer, an admin, a 10-unit order and a guest](assets/demo.gif)
 
-**Version 0.2.0.** Hand-tested on 5 December 2026 on WooCommerce 11.3, WordPress 7.1 and PHP 8.2:
-the product page, shop listings, the cart (quantity break and coupon), the block checkout with
+**Version 0.2.1.** Version 0.2.0 was hand-tested on 5 December 2026 on WooCommerce 11.3,
+WordPress 7.1 and PHP 8.2: the product page, shop listings, the cart (quantity break and coupon), the block checkout with
 cash on delivery (order recorded with the PriceRules price, store price and reason), the settings
-tab with "Test connection", and the export check.
+tab with "Test connection", and the export check. 0.2.1 (fixes from the WordPress.org review:
+page-cache headers without an output buffer, CSV protection of SKUs and customer codes starting
+with `-`) is covered by the unit tests only.
 
 - Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
 - Other WooCommerce versions, multisite and CDN page caches are untested.
@@ -26,9 +28,10 @@ tab with "Test connection", and the export check.
 
 ## Page caching
 
-PriceRules prices are for logged-in customers. On any page where the plugin applied a PriceRules
-price, it marks the page as not cacheable (`DONOTCACHEPAGE` and no-cache headers) and sends an
-`X-PriceRules: applied` header.
+PriceRules prices are for logged-in customers. Every page for a logged-in customer who could get
+PriceRules prices is marked as not cacheable (`DONOTCACHEPAGE` and no-cache headers) before any
+output, whether or not a price ends up applied. A page where a price was applied before output
+started also gets an `X-PriceRules: applied` header.
 
 If you use a page-cache plugin or a CDN full-page cache, do not cache pages for logged-in users.
 Before going live, test on a staging site with two customer accounts and a guest window: load a
@@ -43,7 +46,7 @@ More detail in [Caching](#caching).
 ## Quick start
 
 1. **Install.** In WordPress, go to Plugins → Add New Plugin → Upload Plugin, upload
-   `pricerules-for-woocommerce-0.2.0.zip` and activate it. WooCommerce must be active.
+   `pricerules-for-woocommerce-0.2.1.zip` and activate it. WooCommerce must be active.
 2. **Send your catalogue to PriceRules.** On WooCommerce → Settings → PriceRules, under *Export
    for PriceRules*, click *Check what will be exported*, then download `products.csv` and
    `customers.csv`. On the PriceRules Import page, upload products first, then customers. Create
@@ -55,8 +58,8 @@ More detail in [Caching](#caching).
    Click *Save changes*.
 4. **Check in test mode.** Tick *Enable* and leave *Test mode* on (a notice at the top of the tab
    says it is on): only administrators see PriceRules prices. Logged in as an administrator whose
-   customer ID exists in PriceRules, open a product page, a shop page and the cart. A priced page
-   sends the `X-PriceRules: applied` header.
+   customer ID exists in PriceRules, open a product page, a shop page and the cart. A product
+   page or shop page priced before output sends the `X-PriceRules: applied` header.
 5. **Go live.** Untick *Test mode* and save. Log in as a customer and check their prices. Guests
    keep your normal prices.
 
@@ -131,17 +134,19 @@ about it.
 
 ## Caching
 
-- **Page caches.** Pages showing a PriceRules price set `DONOTCACHEPAGE` and send no-cache headers.
+- **Page caches.** Every page for a logged-in customer who could get PriceRules prices sets
+  `DONOTCACHEPAGE` and sends no-cache headers, before any output.
   Tested with WP Super Cache; other cache plugins, hosting caches and CDN full-page caches are not
   tested (see [Page caching](#page-caching)). If a cache or CDN in front of
   WordPress serves cached pages to logged-in users regardless of headers, exclude logged-in users
   (the `wordpress_logged_in_*` cookie) or customers would see each other's prices.
-- **Check a page:** `X-PriceRules: applied` is sent on every page where a PriceRules price was
-  applied (no customer data in it).
-- **Listings found late** (shortcodes, blocks, related products) are priced after output has
-  started; for customers who can get listing prices the page is buffered so the headers can still
-  be sent. A theme or plugin that flushes output early stops the headers, though
-  `DONOTCACHEPAGE` still applies.
+- **Check a page:** `X-PriceRules: applied` is sent when a PriceRules price was applied before
+  output started (no customer data in it): product pages, shop, category, tag and search pages,
+  and the cart and checkout when WooCommerce totals the cart before output.
+- **Listings found late** (shortcodes, product blocks, related products, upsells, cross-sells)
+  are priced after output has started, so they can't add the `X-PriceRules` header: a page
+  priced only there has no header, although it shows PriceRules prices. The page is still not
+  cached: the no-cache headers were sent before output. The plugin uses no output buffer.
 - **The plugin's own cache** holds prices per customer, product and quantity, as transients (an
   object cache such as Redis is used when present). A changed rule shows after at most the cache
   lifetime (300 s by default).
@@ -173,13 +178,15 @@ about it.
   the plugin stops calling for a short time instead of waiting for `Retry-After`.
 - **Caches per customer + product + quantity** (transients, 30–3600 s, default 300). Building a
   cache key without a customer throws.
-- **Pages with a PriceRules price are never page-cached:** `DONOTCACHEPAGE` and
-  `nocache_headers()` are set before any output (for a listing priced further down a page, see
-  [Listings](#listings)). WooCommerce's variation price cache gets a per-customer key.
-- **`X-PriceRules: applied`** response header on every page (product, listing, cart, checkout,
-  Store API) where a PriceRules price was applied. It carries no customer data and is absent for
-  guests and whenever nothing was applied, so it shows at a glance (browser dev tools, `curl -I`
-  with a session cookie, CDN logs) whether a page was priced.
+- **Pages that can show a PriceRules price are never page-cached:** for every logged-in customer
+  who could be priced, `DONOTCACHEPAGE` and `nocache_headers()` are set on `template_redirect`,
+  before any output (see [Listings](#listings)). WooCommerce's variation price cache gets a per-customer key.
+- **`X-PriceRules: applied`** response header when a PriceRules price was applied before output
+  started (product page, main shop/category/tag/search listing, cart and checkout when totalled
+  before output, Store API). It carries no customer data and is absent for guests and whenever
+  nothing was applied, so it shows (browser dev tools, `curl -I` with a session cookie, CDN logs)
+  whether a page was priced. It is also absent on a page priced only by a listing found while the
+  page renders (shortcodes, blocks, related products, upsells, cross-sells).
 - **Safety checks.** It applies no prices when:
   - another pricing plugin is active (B2BKing, Wholesale Suite, WooCommerce Dynamic Pricing, YITH
     Dynamic Pricing, Discount Rules for WooCommerce, Advanced Dynamic Pricing, WholesaleX and
@@ -212,12 +219,12 @@ checkout.
 - **Same checks as product pages:** guests, plugin off, test mode (administrators only), another
   pricing plugin, a currency mismatch or switcher, an API error or timeout all keep WooCommerce's
   prices. An active sale price lower than the PriceRules price is kept.
-- **Caching.** Any page where a listing got a PriceRules price defines `DONOTCACHEPAGE`, sends
-  no-cache headers and `X-PriceRules: applied`. A listing found while the page renders (a
-  shortcode, a block, related products) is priced after output has started, so for customers who
-  can get listing prices the page is held in an output buffer and those headers are sent on
-  `shutdown`, before WordPress flushes it. If a theme or plugin flushes output early, the headers
-  can't be sent; `DONOTCACHEPAGE` (read by page-cache plugins when the page ends) still is.
+- **Caching.** For a logged-in customer who could be priced, `DONOTCACHEPAGE` and no-cache
+  headers are set on `template_redirect` (priority 30), before any output, whether or not a
+  listing is priced. `X-PriceRules: applied` is sent when the main query's listing is priced
+  there. A listing found while the page renders (a shortcode, a block, related products, upsells,
+  cross-sells) is priced after output has started: its prices show, but `X-PriceRules: applied`
+  can no longer be sent. No output buffer is used.
 - **Diagnostics.** Each listing call appears in the call log as "Listing prices" with its line
   count, duration and result (no SKUs or prices).
 
@@ -331,9 +338,12 @@ How it behaves:
 - **Large stores.** Products are read 100 and users 200 at a time; WordPress's in-memory object
   cache is emptied after each batch, and each batch is sent as soon as it is ready. The check
   runs in AJAX steps of about 8 seconds, and the download lifts PHP's time limit.
-- **SKUs and codes are never changed.** A SKU or customer code that starts with `=`, `+`, `@`,
-  a tab or a line break could run as a formula in a spreadsheet, so that row is skipped and
-  reported. A leading `-` is allowed: SKUs such as `-10-BLUE` exist.
+- **SKUs and customer codes.** A SKU or customer code that starts with `=`, `+`, `@`, a tab or a
+  line break could run as a formula in a spreadsheet, so that row is skipped and reported. A
+  leading `-` is allowed (SKUs such as `-10-BLUE` exist) and gets one space in front, like names:
+  the file holds ` -10-BLUE`, and PriceRules' import removes the spaces around SKU and customer
+  code values, so the imported value is `-10-BLUE`. Every other SKU and code is written exactly
+  as stored.
 - **Names, categories and groups** that start with `=`, `+`, `-`, `@`, a tab or a line break get
   one space in front. Spreadsheets then show them as text, and PriceRules trims spaces around
   values, so the imported value is unchanged.
@@ -416,7 +426,7 @@ Layout:
 | `src/Customer/` | WordPress user → PriceRules `customer_id` |
 | `src/Admin/` | `Notices` (warnings), `Menu` (Plugins page link, WooCommerce submenu), `ConnectionTest`, `DiagnosticsPanel`, `ExportScreen` (export box, check, downloads), `AdminScript` (enqueues `admin.js` on the settings tab) |
 | `src/Export/` | `ProductExport`, `CustomerExport` (rows and skips, in batches), `Exporter` (stream and count), `Run` (repeats, counts), `BasePrice`, `Csv` |
-| `src/Http/PageCache.php` | `DONOTCACHEPAGE` + `nocache_headers()`, `X-PriceRules: applied`, the output buffer for late listings |
+| `src/Http/PageCache.php` | `DONOTCACHEPAGE` + `nocache_headers()`, `X-PriceRules: applied` (no output buffer) |
 | `tests/Unit/` | One test file per safety rule |
 
 ## Known limits
