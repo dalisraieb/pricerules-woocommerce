@@ -42,4 +42,24 @@ class CsvTest extends TestCase {
 			$this->assertFalse( Csv::is_unsafe_identifier( $value ), $value );
 		}
 	}
+
+	public function test_skus_and_codes_starting_with_a_dash_get_one_leading_space_others_are_unchanged(): void {
+		$this->assertSame( ' -10-BLUE', Csv::protect( '-10-BLUE' ) );
+		$this->assertSame( ' -5', Csv::protect( '-5' ) );
+		foreach ( array( 'BOLT-M8', '10-BLUE', 'A-', '42', 'jane@example.test', 'acme', '' ) as $value ) {
+			$this->assertSame( $value, Csv::protect( $value ), $value );
+		}
+	}
+
+	public function test_protected_skus_and_codes_round_trip_through_the_parser(): void {
+		$values = array( '-10-BLUE', '-5', 'BOLT-M8', '-a,b', '-say "hi"' );
+		$line   = Csv::line( array_map( array( Csv::class, 'protect' ), $values ) );
+
+		$this->assertSame( ' -10-BLUE, -5,BOLT-M8," -a,b"," -say ""hi"""' . Csv::EOL, $line );
+		$parsed = ImportValidator::parse( $line )[0];
+		foreach ( $parsed as $cell ) {
+			$this->assertFalse( Csv::starts_like_formula( $cell ), $cell );
+		}
+		$this->assertSame( $values, array_map( 'trim', $parsed ) );
+	}
 }

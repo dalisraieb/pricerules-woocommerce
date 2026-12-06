@@ -313,6 +313,21 @@ class CustomerExportTest extends TestCase {
 
 		$this->assertSame( array( '-5' ), self::codes( $csv ) );
 		$this->assertSame( array( Skip::UNSAFE_CODE => 3 ), $run->skipped_by_reason() );
+
+		// Raw cell: one space in front, which the import trims.
+		$this->assertSame( ' -5', ImportValidator::parse( $csv )[1][0] );
+		$this->assertSame( array(), ImportValidator::errors( 'customers', $csv ) );
+	}
+
+	public function test_other_codes_are_written_exactly_as_resolved(): void {
+		$this->options[ Settings::CUSTOMER_MAPPING ] = Settings::MAPPING_USER_META;
+		$this->add_user( 1, 'One', array( Settings::DEFAULT_META_KEY => 'ACME-5' ) );
+		$this->add_user( 2, 'Two', array( Settings::DEFAULT_META_KEY => '5-' ) );
+
+		list( $csv ) = $this->export();
+
+		$cells = array_column( array_slice( ImportValidator::parse( $csv ), 1 ), 0 );
+		$this->assertSame( array( 'ACME-5', '5-' ), $cells );
 	}
 
 	public function test_formula_like_names_get_a_leading_space_that_the_import_trims(): void {

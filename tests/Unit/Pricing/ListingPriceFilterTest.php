@@ -352,7 +352,7 @@ class ListingPriceFilterTest extends TestCase {
 
 		$this->assertSame( array(), $this->requests );
 		$this->assertSame( array(), $this->page_cache->headers );
-		$this->assertSame( 0, $this->page_cache->buffers, 'Guest pages are not held in a buffer.' );
+		$this->assertSame( 0, $this->nocache_calls, 'Guest pages stay cacheable.' );
 		$this->assertFalse( $this->page_cache->is_applied() );
 		$this->assertFalse( has_filter( 'woocommerce_product_get_price', array( $filter, 'filter_price' ) ) );
 	}
@@ -400,7 +400,6 @@ class ListingPriceFilterTest extends TestCase {
 		$filter->on_shortcode_results( (object) array( 'ids' => array( 5 ) ) );
 
 		$this->assertSame( array(), $this->requests );
-		$this->assertSame( 0, $this->page_cache->buffers );
 	}
 
 	public function test_the_plugin_switched_off_makes_no_request(): void {
@@ -439,7 +438,7 @@ class ListingPriceFilterTest extends TestCase {
 	 *
 	 * @param mixed $response What the API answered.
 	 */
-	public function test_on_failure_the_listing_keeps_store_prices_and_stays_cacheable( $response ): void {
+	public function test_on_failure_the_listing_keeps_store_prices_and_claims_no_price( $response ): void {
 		$this->main_query( range( 1, 4 ) );
 		$this->responses[] = $response;
 		$filter            = $this->filter();
@@ -451,7 +450,8 @@ class ListingPriceFilterTest extends TestCase {
 		$this->assertSame( '10', $filter->filter_price( '10', $this->products[1] ) );
 		$this->assertFalse( has_filter( 'woocommerce_product_get_price', array( $filter, 'filter_price' ) ) );
 		$this->assertSame( array(), $this->page_cache->headers );
-		$this->assertSame( 0, $this->nocache_calls );
+		// The customer's page was made uncacheable before pricing (a later listing could be priced).
+		$this->assertSame( 1, $this->nocache_calls );
 		$this->assertFalse( $this->page_cache->is_applied() );
 	}
 
@@ -530,28 +530,38 @@ class ListingPriceFilterTest extends TestCase {
 		$this->assertSame( 1, $this->nocache_calls );
 		$this->assertSame( array( 'X-PriceRules: applied' ), $this->page_cache->headers );
 		$this->assertTrue( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE );
-		$this->assertSame( 0, $this->page_cache->buffers, 'Headers are already sent: no buffer needed.' );
 	}
 
-	public function test_a_listing_priced_after_output_started_sends_its_headers_on_shutdown(): void {
+	public function test_a_customer_page_is_uncacheable_before_output_even_if_a_listing_is_priced_later(): void {
 		$this->main_query( array(), true, 77 );
 		$this->responses[] = self::answer_all( 8.0 );
 		$filter            = $this->filter();
 		$filter->prepare();
-		$this->assertSame( 1, $this->page_cache->buffers, 'The page is held so headers can still be sent.' );
 
-		// The page renders into the buffer; a shortcode lists products.
-		$this->page_cache->sent = true;
-		$filter->on_shortcode_results( (object) array( 'ids' => array( 1, 2 ) ) );
+		// Before any output: no-cache headers are sent although nothing is priced yet.
+		$this->assertSame( 1, $this->nocache_calls );
+		$this->assertTrue( defined( 'DONOTCACHEPAGE' ) && DONOTCACHEPAGE );
 		$this->assertSame( array(), $this->page_cache->headers );
 
-		// Shutdown, before WordPress flushes the buffer.
-		$this->page_cache->sent = false;
-		$this->page_cache->send_pending();
-		$this->page_cache->send_pending();
+		// Output has started; a shortcode lists products and they are priced.
+		$this->page_cache->sent = true;
+		$filter->on_shortcode_results( (object) array( 'ids' => array( 1, 2 ) ) );
 
-		$this->assertSame( array( 'X-PriceRules: applied' ), $this->page_cache->headers );
+		$this->assertCount( 2, $filter->applied_prices() );
+		$this->assertTrue( $this->page_cache->is_applied() );
+		$this->assertSame( array(), $this->page_cache->headers, 'X-PriceRules can no longer be sent.' );
 		$this->assertSame( 1, $this->nocache_calls );
+	}
+
+	public function test_a_customer_page_is_uncacheable_with_listing_prices_switched_off(): void {
+		$this->options[ Settings::LISTING_PRICES ] = 'no';
+		$this->main_query( range( 1, 4 ) );
+
+		$this->filter()->prepare();
+
+		$this->assertSame( array(), $this->requests );
+		$this->assertSame( 1, $this->nocache_calls );
+		$this->assertSame( array(), $this->page_cache->headers );
 	}
 
 	public function test_the_call_is_logged_as_listing_prices_without_skus_or_prices(): void {
