@@ -10,7 +10,14 @@ WordPress 7.1 and PHP 8.2: the product page, shop listings, the cart (quantity b
 cash on delivery (order recorded with the PriceRules price, store price and reason), the settings
 tab with "Test connection", and the export check. 0.2.1 (fixes from the WordPress.org review:
 page-cache headers without an output buffer, CSV protection of SKUs and customer codes starting
-with `-`) is covered by the unit tests only.
+with `-`) was re-tested by hand on 6 December 2026 on the same versions, as an admin, a customer
+and a guest: the product page, shop listing and cart totals (customer 7.92, admin 8.91, guest
+unchanged at 9.90; 11 units in the cart at the quantity-break price of 6.93 each, checked through
+the WooCommerce Store API); the `no-cache` and `X-PriceRules: applied` headers on priced pages for
+a logged-in customer, and neither for a guest; the CSV export of a product with SKU `-10-BLUE`,
+written as `" -10-BLUE"` (one leading space); and no PHP notices. Not re-tested on 0.2.1: placing an
+order on the block checkout, coupons, variable products, the settings tab and "Test connection",
+WP Super Cache, and the classic checkout. 0.2.1 does not change the checkout, coupon or settings code.
 
 - Requires WordPress 6.4+, PHP 8.1+, WooCommerce 8.2+.
 - Other WooCommerce versions, multisite and CDN page caches are untested.
@@ -70,14 +77,14 @@ prices.
 
 | Where | PriceRules price | Status | Notes |
 | --- | --- | --- | --- |
-| Product page | Yes, quantity 1 | hand-tested (0.2.0) | Simple products and each variation of a variable product, in one request. |
-| Cart | Yes, at the line's quantity | hand-tested (0.2.0) | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
+| Product page | Yes, quantity 1 | hand-tested (0.2.1) | Simple products and each variation of a variable product, in one request. |
+| Cart | Yes, at the line's quantity | hand-tested (0.2.1) | One request for the whole cart. With volume breaks the cart can be lower than the product page. |
 | Block checkout | Yes, confirmed again | hand-tested (0.2.0) | Prices are asked for once more when the order is placed. A changed price stops the order with a notice; if PriceRules can't answer, the order is blocked by default (a setting can use WooCommerce prices). |
 | Classic (shortcode) checkout | Yes, confirmed again | not hand-tested | Same as the block checkout. |
-| Shop and category pages | Yes, simple products, quantity 1 | hand-tested (0.2.0) | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
+| Shop and category pages | Yes, simple products, quantity 1 | hand-tested (0.2.1) | One request per listing, at most 48 products per page view (setting). Variable and grouped products keep the store's price or range (see [Listings](#listings)). |
 | Tag and search pages, `[products]` and other product shortcodes, product blocks, related products, upsells, cross-sells | Yes, simple products, quantity 1 | not hand-tested | Same as shop and category pages. |
 | Orders | Recorded | hand-tested (0.2.0) | Each priced line stores the PriceRules price, WooCommerce's price, the reason and the time (admins only). |
-| Export (`products.csv`, `customers.csv`) | No | hand-tested with 0.1.0 (full round trip); 0.2.0: export check only; variable-product export not tested | Read-only and no API call: `base_price` is the WooCommerce regular price. |
+| Export (`products.csv`, `customers.csv`) | No | 0.2.1: export of a "-" SKU checked; full round trip with 0.1.0; variable-product export not tested | Read-only and no API call: `base_price` is the WooCommerce regular price. |
 | Price sorting, price filter, older All Products block, AJAX product lists | No | – | See [Known limits](#known-limits). |
 
 ## Plans and resolutions
