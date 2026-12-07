@@ -50,6 +50,11 @@ their own price, and the guest the normal price.
 - **Tested:** WP Super Cache.
 - **Not tested:** CDN full-page caches and other cache plugins.
 
+CDN full-page caches: if your CDN caches full pages (for example a Cloudflare "Cache Everything"
+rule), set it to bypass the cache when the WordPress logged-in cookie (wordpress_logged_in_) is
+present. Edge caches can ignore the no-cache headers this plugin sends. This setup has not been
+tested with PriceRules.
+
 More detail in [Caching](#caching).
 
 ## Quick start

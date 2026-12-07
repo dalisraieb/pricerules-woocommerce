@@ -37,6 +37,8 @@ PriceRules prices are for logged-in customers. If you use a page-cache plugin or
 * Tested: WP Super Cache.
 * Not tested: CDN full-page caches and other cache plugins.
 
+CDN full-page caches: if your CDN caches full pages (for example a Cloudflare "Cache Everything" rule), set it to bypass the cache when the WordPress logged-in cookie (wordpress_logged_in_) is present. Edge caches can ignore the no-cache headers this plugin sends. This setup has not been tested with PriceRules.
+
 Before going live, test on a staging site with two customer accounts and a guest window: load a product page as customer A, then the same URL as customer B and as a guest. Each should see only their own price, and the guest the normal price.
 
 == External services ==
