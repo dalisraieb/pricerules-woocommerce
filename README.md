@@ -137,8 +137,10 @@ allows **250 products, 25 customers and 2,000 resolutions a month** (and 20 requ
 5. **A conflicting plugin.** Another pricing plugin (B2BKing, Wholesale Suite, Dynamic Pricing,
    …) stops PriceRules prices, with an admin warning naming it. *PriceRules wins* overrides this.
 6. **The plugin pausing after errors.** After a timeout, a connection error or a 5xx answer,
-   the plugin stops asking PriceRules for 30 seconds (up to 60 s when PriceRules sends
-   `Retry-After`), 5 minutes after a rejected key and 15 minutes after the monthly limit. Normal
+   the plugin stops asking PriceRules for as long as the answer's `Retry-After` header says (at
+   most 60 s; PriceRules sends 10–15 s with a 503 while its pricing engine is unavailable), or
+   30 seconds when there is no `Retry-After` (a timeout, a connection error or another 5xx);
+   5 minutes after a rejected key and 15 minutes after the monthly limit. Normal
    prices show meanwhile. *Test connection* with the saved key ends the pause. The call log
    (*Diagnostics*) and WooCommerce → Status → Logs (source `pricerules`) show what happened.
 7. **The product.** Products without a SKU, or with a SKU PriceRules doesn't know or no rule for
@@ -196,7 +198,8 @@ about it.
 - **Product pages and the cart fail open.** A timeout (2.5 s total, no retries), a connection error, any non-200, an
   unexpected body, an unknown customer or a product without a rule keeps WooCommerce's price,
   and the problem is logged (WooCommerce → Status → Logs, source `pricerules`). After a failure
-  the plugin stops calling for a short time instead of waiting for `Retry-After`.
+  the plugin stops calling for the `Retry-After` duration (at most 60 s; 30 s without one)
+  instead of waiting and retrying inside the page request.
 - **Caches per customer + product + quantity** (transients, 30–3600 s, default 300). Building a
   cache key without a customer throws.
 - **Pages that can show a PriceRules price are never page-cached:** for every logged-in customer

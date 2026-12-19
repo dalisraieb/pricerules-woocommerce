@@ -89,7 +89,7 @@ By default the WordPress user ID. You can use a customer code stored in a user m
 
 = What happens when the PriceRules API is down? =
 
-On product pages, listings and in the cart, customers see your normal WooCommerce prices. At checkout, the order is blocked by default, with a notice asking the customer to try again, because prices can't be confirmed; the setting "If PriceRules is unavailable at checkout" can use WooCommerce prices instead. After a failure, the plugin stops asking PriceRules for a short time (30 seconds, up to a minute when PriceRules asks for it, 5 minutes after the key is rejected, 15 minutes after the monthly limit), so an outage doesn't slow your pages.
+On product pages, listings and in the cart, customers see your normal WooCommerce prices. At checkout, the order is blocked by default, with a notice asking the customer to try again, because prices can't be confirmed; the setting "If PriceRules is unavailable at checkout" can use WooCommerce prices instead. After a failure, the plugin stops asking PriceRules for a short time (as long as PriceRules' Retry-After header asks, usually 10 to 15 seconds and at most a minute, or 30 seconds when there is none; 5 minutes after the key is rejected, 15 minutes after the monthly limit), so an outage doesn't slow your pages.
 
 = How do I check my API key? =
 
